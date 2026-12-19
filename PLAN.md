@@ -120,10 +120,41 @@ All of it lives in `claude/` and is symlinked to `~/.claude/`.
   backs up anything it would replace.
 - **A repo `CLAUDE.md`** so agents can safely extend this repo too.
 
-## 7. Proposed repo layout
+## 7. Designed to complement Alan
+
+This repo does not build Alan, the separate personal assistant system. It is the
+workshop that Alan's Engineer agent will use, so it follows these constraints from the
+start:
+
+1. **Same autonomy tiers.** Claude Code permissions map to Alan's three tiers:
+   - **Autonomous** = allow
+   - **Reviewable** = allow, plus an audit-log hook
+   - **Approval** = ask
+
+   Every consequential action is recorded and can be inspected.
+2. **The workshop is the Engineer's body.** The role team in section 1 is what Alan's
+   Engineer hands work to, through the `agent` CLI.
+3. **OpenTelemetry-compatible events.** Hooks emit agent lifecycle events (started,
+   blocked, review failed, merged) in OTel format. They are not a home-grown log.
+4. **A focus signal.** The workshop publishes a simple state: active agents, whether you're
+   attached, what is waiting on you. Alan can use it to decide when not to interrupt.
+5. **Decision records.** Agents write engineering decisions (chosen, why, rejected) in a
+   fixed format that Alan's memory can ingest. They also read them, so settled questions
+   aren't reopened.
+6. **One way out for notifications.** All alerts go through a single `notify` step.
+   Today: a macOS notification. Later: hand off to Alan.
+7. **An MCP interface.** A small MCP server exposes list agents, status, start task and
+   read decisions, so Alan can drive the workshop.
+8. **Vendor-neutral data, private overlay.** The workshop is tied to Claude Code, but
+   everything it produces (events, audit log, decisions) is in open formats. Personal
+   config lives in a git-ignored local overlay, never in this public repo.
+
+## 8. Proposed repo layout
 
 ```
 bin/agent            orchestration CLI
+mcp/                 workshop MCP server (for Alan)
+decisions/           decision-record format and template
 claude/              → ~/.claude (settings, CLAUDE.md, agents, skills, hooks)
 home/                → ~ (zsh, git, terminal config)
 terminal/            Ghostty / iTerm2 profiles, multiplexer layouts
@@ -143,9 +174,10 @@ CLAUDE.md            instructions for agents working on this repo
 | 0 | Verify Claude Code features against current docs | Each feature in sections 1, 4 and 5 is confirmed or cut |
 | 1 | Clean slate: delete legacy, new layout, Brewfile, `install`, zsh | A fresh shell works from this repo alone |
 | 2 | Benchmarks; pick terminal, multiplexer, prompt | Numbers committed in `bench/results/` |
-| 3 | Claude Code core: settings, global CLAUDE.md, role agents | Each role runs alone and is held to its tool limits |
+| 3 | Claude Code core: settings (three autonomy tiers), global CLAUDE.md, role agents, audit hook | Each role runs alone, is held to its tool limits, and its actions are in the audit log |
 | 4 | Orchestration: `agent` CLI, worktrees, ports, local URLs | Three builders run parallel dev servers with no collisions |
-| 5 | Visibility: hooks, notifications, status line, dashboard | A blocked agent is noticed within seconds |
+| 5 | Visibility: OTel events, focus signal, `notify`, status line, dashboard | A blocked agent is noticed within seconds; events match the OTel format |
+| 5b | Interfaces for Alan: decision records, MCP server | An MCP client can list agents and start a task |
 | 6 | Full pipeline: planner → builders → reviewer/tester → integrator | One real feature goes from goal to merged |
 
 ## Open decisions
