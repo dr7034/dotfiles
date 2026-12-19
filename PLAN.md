@@ -1,13 +1,18 @@
-# Plan: a multi-agent coding environment
+# Plan: a command centre and multi-agent desk
 
 Status: **draft for review**. Nothing below is built yet.
 
 ## Goal
 
-An Apple Silicon Mac terminal setup built around a **team of Claude Code agents with roles**
-(planner, builder, reviewer, tester, integrator). They work in parallel on Node projects,
-each with its own workspace and its own running dev server, and you can see at a glance
-what each one is doing and which one needs you.
+The Mac is a **command centre**: an always-on, live, agent-led desk that shows **now and the
+future**, meaning every meeting, plan, task, review and conversation that needs you. It is
+also the **workshop** where a team of Claude Code agents with roles (planner, builder,
+reviewer, tester, integrator) builds Node projects in parallel.
+
+Two halves, one system:
+- **The desk:** live view of your world (Slack, Linear, GitHub, personal and work Google
+  Calendar, agents).
+- **The workshop:** the agent team that does the engineering work the desk surfaces.
 
 This repo is rebuilt from scratch. The legacy files (old `bootstrap.sh`, `.osx`, `.macos`,
 `brew.sh`, `init/`, the current `.zshrc`) are deleted. Git history keeps them.
@@ -24,6 +29,58 @@ This repo is rebuilt from scratch. The legacy files (old `bootstrap.sh`, `.osx`,
   allow it, not because its prompt asks it not to.
 
 ---
+
+## 0. The desk
+
+### What it shows
+
+| View | Contents |
+|---|---|
+| **Now** | Current and next meeting with a countdown, anything blocked on you, live agents, Slack mentions and DMs waiting |
+| **Today** | Both calendars merged, Linear issues due or in progress, PRs awaiting your review, your PRs awaiting others |
+| **Horizon** | The next weeks: calendar, Linear cycles and projects, milestones, deadlines approaching |
+| **Plans** | Every plan in one place: Linear projects, `PLAN.md` files across your repos, open decisions |
+| **Agents** | The workshop team: role, task, branch, dev-server URL, state |
+| **Briefing** | Agent-written: what needs you, what can wait, what changed since you last looked |
+
+### What makes it feel alive
+
+- **A sync daemon is always running** as a macOS background service (launchd). It keeps a
+  local store current, so the desk never waits on a network call to draw.
+  - **Push where possible:** Slack Socket Mode (no public URL needed).
+  - **Fast polling elsewhere:** incremental sync for Google Calendar, Linear and GitHub.
+  - Confirm each source's mechanism in phase 0.
+- **One timeline.** Source events and workshop agent events merge into a single stream.
+  Everything on screen updates as it happens.
+- **The desk acts on its own (agent-led)**, within the autonomy tiers in section 7:
+  - **Autonomous:** link PRs to Linear issues, flag scheduling conflicts across the two
+    calendars, assemble notes for a meeting before it starts.
+  - **Approval:** drafted Slack replies, moving Linear issues, starting builders on
+    issues marked ready.
+  - **Never without asking:** anything that sends a message or changes something outside
+    the Mac.
+
+### Surface
+
+**Open decision E: terminal UI or local web app.**
+- **Terminal UI.** Lives in a pane next to the agents. Limited visually.
+- **Local web app** (Next.js on `localhost`, kept open full-screen on a display). This is
+  where the component libraries from your screenshots fit: Arc UI for dashboards, Space UI
+  for motion and AI interfaces. It's also the natural ancestor of Alan's desktop interface.
+
+Recommendation: **web app as the desk, terminal panes for the workshop**, with a compact
+`now` command in the terminal for a quick glance.
+
+### Access and privacy
+
+- **OAuth tokens** live in the macOS Keychain, never in the repo.
+- **Data** lives in a local store under your home folder, git-ignored.
+- **Two Google accounts.** The work account may be restricted by its Workspace admin
+  (third-party app access), and installing a Slack app may need workspace-admin approval.
+  Check both before phase 1b.
+- **Two kinds of connection:**
+  - direct APIs feed the live view, for speed and predictability
+  - MCP servers for the same services let agents *act* on them
 
 ## 1. The agent team
 
@@ -152,6 +209,7 @@ start:
 ## 8. Proposed repo layout
 
 ```
+desk/                command centre: sync daemon, local store, web app
 bin/agent            orchestration CLI
 mcp/                 workshop MCP server (for Alan)
 decisions/           decision-record format and template
@@ -173,12 +231,14 @@ CLAUDE.md            instructions for agents working on this repo
 |---|---|---|
 | 0 | Verify Claude Code features against current docs | Each feature in sections 1, 4 and 5 is confirmed or cut |
 | 1 | Clean slate: delete legacy, new layout, Brewfile, `install`, zsh | A fresh shell works from this repo alone |
+| 1b | Desk v1: sync daemon, local store, Now / Today views, one source end to end (calendar first), then the others | You sit down and see your real day, updating live |
 | 2 | Benchmarks; pick terminal, multiplexer, prompt | Numbers committed in `bench/results/` |
 | 3 | Claude Code core: settings (three autonomy tiers), global CLAUDE.md, role agents, audit hook | Each role runs alone, is held to its tool limits, and its actions are in the audit log |
 | 4 | Orchestration: `agent` CLI, worktrees, ports, local URLs | Three builders run parallel dev servers with no collisions |
 | 5 | Visibility: OTel events, focus signal, `notify`, status line, dashboard | A blocked agent is noticed within seconds; events match the OTel format |
 | 5b | Interfaces for Alan: decision records, MCP server | An MCP client can list agents and start a task |
 | 6 | Full pipeline: planner → builders → reviewer/tester → integrator | One real feature goes from goal to merged |
+| 7 | Desk v2: Horizon, Plans, Briefing, agent actions under the autonomy tiers | The desk prepares your day before you sit down |
 
 ## Open decisions
 
@@ -189,3 +249,7 @@ CLAUDE.md            instructions for agents working on this repo
   scheme and the dashboard layout.
 - **D.** Cloud offload: send long tasks to Claude Code cloud sessions, or keep everything
   local.
+- **E.** Desk surface: local web app (recommended) or terminal UI.
+- **F.** Host: the desk is only "always on" while the Mac is awake. A laptop that sleeps
+  pauses it; an always-on machine (e.g. a Mac mini) would keep it running and could later
+  host Alan too.
