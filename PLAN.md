@@ -7,7 +7,12 @@ Status: **draft for review**. Nothing below is built yet.
 The Mac is a **command centre**: an always-on, live, agent-led desk that shows **now and the
 future**, meaning every meeting, plan, task, review and conversation that needs you. It is
 also the **workshop** where a team of Claude Code agents with roles (planner, builder,
-reviewer, tester, integrator) builds Node projects in parallel.
+reviewer, tester, integrator) works in parallel, in any language or stack.
+
+At heart this is a **terminal setup**. Everything is designed to be language-agnostic, and
+the following are **defined later**:
+- which stacks get first-class presets
+- which non-engineering roles join the team
 
 Two halves, one system:
 - **The desk:** live view of your world (Slack, Linear, GitHub, personal and work Google
@@ -116,11 +121,15 @@ at any point, or run any role by hand.
 
 Recommendation: (c).
 
-## 2. Isolation and Node dev servers
+## 2. Isolation and local services
 
 - **One git worktree per builder.** No two agents ever edit the same checkout.
-- **One port block per worktree.** It's written to that worktree's `.env.local`, so
-  `pnpm dev` in builder-2 never collides with builder-1.
+- **One port block per worktree.** It's written to that worktree's environment file, so any
+  long-running service (web or dev server, API, database, worker) in builder-2 never
+  collides with builder-1's.
+- **Stack detection.** `agent new` reads the project (`package.json`, `pyproject.toml`,
+  `go.mod`, `Cargo.toml`, `mise.toml`, compose files, etc.) to know how to install, run and
+  test it. Stacks without a preset fall back to the project's own `CLAUDE.md`.
 - **Named local URLs.** A local reverse proxy (Caddy) maps `builder-1.localhost`,
   `builder-2.localhost`, etc. to each worktree's port, so you, the tester and the browser
   all use stable names, not port numbers.
@@ -147,15 +156,16 @@ Recommendation: (c).
 - **Notifications** come from that log: a macOS notification when an agent is blocked or
   done, and a badge on its pane.
 - **A status line in each session** shows role, worktree, port, model and context use.
-- **Mission-control dashboard:** a terminal UI (Node, so it's in your own stack) that reads
-  the event log and shows the whole team live.
+- **Mission-control dashboard:** a terminal UI that reads the event log and shows the whole
+  team live. Its language is chosen when it's built.
 
 ## 5. Claude Code configuration (from zero)
 
 All of it lives in `claude/` and is symlinked to `~/.claude/`.
 
-- `settings.json` with permissions tuned for Node work:
-  - allowed: package-manager scripts, test runs, reading ports and processes
+- `settings.json` with a stack-neutral base, plus **per-stack permission presets** added
+  as stacks are defined:
+  - allowed: build, run and test commands, reading ports and processes
   - always asks: anything destructive (`git push --force`, `rm -rf`, branch deletion)
 - A global `CLAUDE.md` with your working preferences.
 - `agents/`: the role definitions from section 1.
@@ -168,9 +178,10 @@ All of it lives in `claude/` and is symlinked to `~/.claude/`.
 
 ## 6. Base layer
 
-- **Brewfile** for everything installed: terminal, multiplexer, mise, pnpm, gh, ripgrep,
-  fd, fzf, zoxide, eza, bat, delta, lazygit, jq, Caddy, hyperfine.
-- **mise** for Node and other runtime versions, per project.
+- **Brewfile** for everything installed: terminal, multiplexer, mise, gh, ripgrep, fd, fzf,
+  zoxide, eza, bat, delta, lazygit, jq, Caddy, hyperfine. Language toolchains are added when
+  stacks are defined.
+- **mise** for every language runtime and its version, per project.
 - **zsh:** a clean config that detects Homebrew at runtime, with a prompt chosen by
   benchmark.
 - **`install`:** symlinks `home/` → `~` and `claude/` → `~/.claude/`. Safe to re-run;
@@ -216,7 +227,7 @@ decisions/           decision-record format and template
 claude/              → ~/.claude (settings, CLAUDE.md, agents, skills, hooks)
 home/                → ~ (zsh, git, terminal config)
 terminal/            Ghostty / iTerm2 profiles, multiplexer layouts
-dashboard/           mission-control TUI (Node)
+dashboard/           mission-control TUI
 bench/               startup, lag and render benchmarks
 Brewfile
 install
@@ -253,3 +264,4 @@ CLAUDE.md            instructions for agents working on this repo
 - **F.** Host: the desk is only "always on" while the Mac is awake. A laptop that sleeps
   pauses it; an always-on machine (e.g. a Mac mini) would keep it running and could later
   host Alan too.
+- **G.** Stacks to support first, and non-engineering roles: defined later.
