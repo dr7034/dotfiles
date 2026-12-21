@@ -45,8 +45,8 @@ and a terminal session can't do that.
 
 - **Slack:** Socket Mode. Slack pushes events over a connection the core opens itself, so
   there's no public web address to run.
-- **Google Calendar (personal and work), Linear, GitHub:** frequent polling that only asks
-  for what changed since last time.
+- **Google Calendar (personal and work), Linear, GitHub:** polled every minute. Calendar
+  re-fetches the window from an hour ago to a few days ahead.
 - **Agents:** the agent team reports its status to the core like any other source (part 6).
 
 Account tokens live in the macOS Keychain. Nothing is in the repo (R17).
@@ -67,13 +67,9 @@ it from "helpfully" nagging you.
 ### 4. The voice
 *Requirements: R3, R6*
 
-The core plays audio itself, so Alan can be heard **wherever you are on the Mac**, not
-just in a terminal. Each spoken interruption also leaves a macOS notification you can
-look at afterwards.
-- **To start:** macOS's own built-in voices include Scottish English ("Fiona"). That's
-  free and works offline on day one.
-- **Upgrade:** a neural text-to-speech service for a more natural Scottish voice, chosen
-  once the rest works.
+**A natural Scottish man's voice**, from ElevenLabs' voice library. The core plays the audio
+itself, so Alan is heard wherever you are on the Mac. Each spoken interruption also leaves
+a macOS notification.
 - **Personality (R6):** a fixed persona prompt with dry humour and competence first. It's
   applied only to the wording; the facts come from the store.
 
@@ -121,22 +117,24 @@ language as the core.
 
 ---
 
-## What's been dropped, and why
+## Kept for later stages
 
-| Was proposed | Decision | Why |
-|---|---|---|
-| Caddy | Dropped | Only useful when several agents run web apps you check in a browser. Not a requirement. |
-| Next.js / web app | Dropped | It's a terminal setup. The core can serve a web view later if one is ever wanted. |
-| OpenTelemetry | Dropped for now | It was future-proofing for Alan. Plain event records in the local store are enough, and convertible later. |
-| mise | Deferred | Only needed once projects require different language versions. |
-| Ghostty benchmark | Dropped | iTerm2 is in use and works. The feel comes from the core, not the terminal. |
+Not needed for the first build, but part of the design:
+
+| Tool | Where it comes in |
+|---|---|
+| Caddy | Agent team: stable local names for each agent's running app |
+| Next.js | A visual desk alongside the terminal |
+| OpenTelemetry | Agent events in the format Alan will read |
+| Ghostty | Terminal comparison against iTerm2 |
+| mise | Per-project language versions for the agent team |
 
 ## Build order: each step is something you feel
 
 | # | Step | You'll notice |
 |---|---|---|
-| 1 | Core, Google Calendar, greeting (text, then Fiona's voice) | Open the terminal, and Alan tells you your day |
-| 2 | Focus rules, spoken break-throughs, `alan free` | A meeting in 5 minutes gets said out loud, and nothing else does |
+| 1 | Core, Google Calendar, greeting, Scottish voice, focus rules (**built**) | Open the terminal, and Alan tells you your day |
+| 2 | Focus rules, spoken break-throughs, `alan free` (**built**) | A meeting in 5 minutes gets said out loud, and nothing else does |
 | 3 | Slack, Linear, GitHub | The greeting covers everything that waited |
 | 4 | Agent team with roles, worktrees, tmux, status into the core | Alan tells you when an agent needs you |
 | 5 | The board | Your world, live, in a pane |
@@ -148,5 +146,5 @@ These are from my knowledge, not checked in this session. Each is confirmed or r
 before it's built on:
 - Slack Socket Mode works for a personal app in your workspaces.
 - Google Calendar incremental sync works for both accounts.
-- The "Fiona" voice is available on your macOS version.
+- The ElevenLabs request format (written from memory; covered by a test, not run live).
 - Claude Code agent definitions, hooks and worktree support behave as described.

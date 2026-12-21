@@ -1,0 +1,27 @@
+{
+  "name": "alan-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Alan's core: watches your world, applies focus rules, and speaks first.",
+  "bin": {
+    "alan": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --no-warnings --import tsx --test test/*.test.ts",
+    "alan": "node --no-warnings --import tsx src/cli.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

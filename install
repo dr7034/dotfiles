@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Installs Alan's core on this Mac. Safe to re-run.
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")" && pwd)"
+
+[[ "$(uname)" == "Darwin" ]] || { echo "macOS only."; exit 1; }
+NODE="$(command -v node)" || { echo "Install Node 22.13+ first."; exit 1; }
+"$NODE" -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=13)?0:1)' \
+  || { echo "Node 22.13+ required (found $("$NODE" -v))."; exit 1; }
+
+echo "→ building core"
+(cd "$REPO/core" && npm ci --silent && npm run -s build)
+chmod +x "$REPO/core/dist/cli.js"
+
+echo "→ linking alan into ~/.local/bin"
+mkdir -p "$HOME/.local/bin" "$HOME/.alan"
+ln -sf "$REPO/core/dist/cli.js" "$HOME/.local/bin/alan"
+
+if [[ ! -f "$HOME/.alan/config.json" ]]; then
+  cp "$REPO/core/config.example.json" "$HOME/.alan/config.json"
+  echo "→ created ~/.alan/config.json (edit it)"
+fi
+
+echo "→ starting the core (launchd)"
+PLIST="$HOME/Library/LaunchAgents/com.alan.core.plist"
+mkdir -p "$(dirname "$PLIST")"
+sed -e "s|__NODE__|$NODE|" -e "s|__CLI__|$REPO/core/dist/cli.js|" -e "s|__HOME__|$HOME|g" \
+  "$REPO/launchd/com.alan.core.plist.template" > "$PLIST"
+launchctl bootout "gui/$(id -u)/com.alan.core" 2>/dev/null || true
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
+
+LINE="source \"$REPO/shell/alan.zsh\""
+if ! grep -qF "$LINE" "$HOME/.zshrc" 2>/dev/null; then
+  [[ -f "$HOME/.zshrc" ]] && cp "$HOME/.zshrc" "$HOME/.zshrc.before-alan"
+  { echo ""; echo "# Alan"; echo 'export PATH="$HOME/.local/bin:$PATH"'; echo "$LINE"; } >> "$HOME/.zshrc"
+  echo "→ added Alan to ~/.zshrc (backup: ~/.zshrc.before-alan)"
+fi
+
+echo "Done. Next: core/README.md → 'Connect your accounts'."
