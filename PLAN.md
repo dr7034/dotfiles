@@ -1,6 +1,6 @@
 # Requirements: the command centre
 
-Status: **gathering requirements**. No solution has been chosen and nothing is built.
+Status: **requirements complete**. No solution has been chosen and nothing is built.
 
 ## What this is
 
@@ -59,38 +59,34 @@ This repo starts from scratch. The legacy files are removed; git history keeps t
 ### Already in use, or acceptable
 
 - iTerm2 is what's in use today.
-- Fine with: tmux, Claude Haiku. (*Haiku* to confirm: the fast Claude model?)
+- Fine with: tmux, Claude Haiku.
 
 ---
 
-## Open questions
+## Decisions
 
-**Focus rules (R7).** For each event, does it **break through** or **wait**?
+**Focus rules (R7).** These are defaults set by R5 (nagging is the worst failure). Edit any line.
 
-| Event | Break through or wait? |
+| Event | Default |
 |---|---|
-| Meeting starting soon (how many minutes before?) | |
-| Someone waiting in Slack (DMs? mentions? after how long?) | |
-| Review requested | |
-| Agent blocked, waiting on you | |
-| Agent finished | |
-| Build failing (any, or only main or production?) | |
-| Calendar clash | |
-| Linear issue assigned (any, or only urgent?) | |
+| Meeting starting in 5 minutes | **Break through** |
+| Agent blocked, waiting on you | **Break through** |
+| Build failing on main or production | **Break through** |
+| Calendar clash today | **Break through** |
+| Slack DMs and mentions | Wait |
+| Review requested | Wait |
+| Agent finished | Wait |
+| Linear issue assigned | Wait |
+| Build failing on other branches | Wait |
 
-**Other questions:**
-- **Events that wait:** do they stay silent until you next open it, or show quietly somewhere
-  you can glance at?
-- **Voice:** what should it sound like? Any accent?
-- **Always on:** the Mac sleeps. Is "always on" meant while the Mac is awake, or does it need
-  to run when the laptop is closed?
-- **Admin checks:** does your work Google account allow third-party app access? Does
-  installing a Slack app need admin approval?
-- **Agent team:**
-  - who coordinates it: a lead agent, you, or both
-  - how many agents at once
-  - local only, or also cloud
-- **Later:** which stacks come first; whether there are non-engineering roles.
+- **Events that wait** are what it tells you **when you next open it** (R1).
+- **Voice:** Scottish, as in the Alan design.
+- **Always on** means while the Mac is awake.
+- **Coordination:** a lead agent coordinates the team. You can talk to any agent directly.
+- **Work accounts (a risk, not a task):** your employer's Google Workspace or Slack may block
+  apps from reading your calendar or messages. You'll find out when connecting them; nothing
+  to do now.
+- **Later:** which stacks come first; any non-engineering roles.
 
 ---
 
