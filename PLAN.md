@@ -90,17 +90,6 @@ This repo starts from scratch. The legacy files are removed; git history keeps t
 
 ---
 
-## Later: solution ideas, not chosen
+## Solution
 
-Recorded so they aren't lost. None is decided, and each must earn its place against the
-requirements above.
-
-- Terminal and panes: Ghostty, iTerm2, tmux, zellij
-- Isolation: git worktrees per agent, port block per agent, local names via Caddy
-- Runtimes: mise
-- Desk surface: terminal UI, or a local web app (Next.js) using the component libraries from
-  the screenshots
-- Live data: background service (launchd), local store, Slack Socket Mode, incremental sync
-- Events and records: OpenTelemetry format, decision records, MCP server for Alan
-- Claude Code: role agent files, hooks, status line, skills, permission presets
-- Measurement: hyperfine, zsh-bench
+See `SOLUTION.md`.
