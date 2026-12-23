@@ -1,16 +1,104 @@
-# Fast, quiet prompt: directory, git, language versions where relevant, slow-command time.
+# Catppuccin Mocha pill prompt. Needs a Nerd Font (JetBrainsMono Nerd Font, in the Brewfile).
+"$schema" = "https://starship.rs/config-schema.json"
+palette = "mocha"
 add_newline = true
 command_timeout = 500
 
-format = "$directory$git_branch$git_status$nodejs$python$golang$rust$cmd_duration$line_break$character"
+format = """
+[](mauve)$os$directory[](fg:mauve bg:surface0)$git_branch$git_status[](fg:surface0 bg:surface1)$nodejs$python$golang$rust$bun$deno[](fg:surface1) $cmd_duration$jobs
+$character"""
+
+right_format = "$time"
+
+[os]
+disabled = false
+style = "bg:mauve fg:crust"
+format = "[$symbol]($style)"
+
+[os.symbols]
+Macos = "\uf179 "
+Linux = "\uf17c "
 
 [directory]
+style = "bg:mauve fg:crust bold"
+format = "[ $path ]($style)[$read_only]($read_only_style)"
+read_only = " \uf023"
+read_only_style = "bg:mauve fg:red"
 truncation_length = 3
+truncation_symbol = "…/"
+
+[git_branch]
+symbol = "\ue0a0"
+style = "bg:surface0 fg:lavender"
+format = "[ $symbol $branch ]($style)"
+
+[git_status]
+style = "bg:surface0 fg:peach"
+format = "[($all_status$ahead_behind )]($style)"
+
+[nodejs]
+symbol = "\ue718"
+style = "bg:surface1 fg:green"
+format = "[ $symbol $version ]($style)"
+
+[python]
+symbol = "\ue73c"
+style = "bg:surface1 fg:yellow"
+format = "[ $symbol $version ]($style)"
+
+[golang]
+symbol = "\ue627"
+style = "bg:surface1 fg:sky"
+format = "[ $symbol $version ]($style)"
+
+[rust]
+symbol = "\ue7a8"
+style = "bg:surface1 fg:peach"
+format = "[ $symbol $version ]($style)"
+
+[bun]
+style = "bg:surface1 fg:rosewater"
+format = "[ $symbol $version ]($style)"
+
+[deno]
+style = "bg:surface1 fg:green"
+format = "[ $symbol $version ]($style)"
 
 [cmd_duration]
 min_time = 3000
-format = "took [$duration]($style) "
+style = "fg:yellow"
+format = "[\uf252 $duration]($style) "
+
+[jobs]
+style = "fg:blue"
+format = "[$symbol$number]($style) "
+
+[time]
+disabled = false
+time_format = "%H:%M"
+style = "fg:overlay0"
+format = "[$time]($style)"
 
 [character]
-success_symbol = "[➜](bold green)"
-error_symbol = "[➜](bold red)"
+success_symbol = "[\u276f](bold mauve)"
+error_symbol = "[\u276f](bold red)"
+vimcmd_symbol = "[\u276e](bold green)"
+
+[palettes.mocha]
+rosewater = "#f5e0dc"
+pink = "#f5c2e7"
+mauve = "#cba6f7"
+red = "#f38ba8"
+peach = "#fab387"
+yellow = "#f9e2af"
+green = "#a6e3a1"
+teal = "#94e2d5"
+sky = "#89dceb"
+blue = "#89b4fa"
+lavender = "#b4befe"
+text = "#cdd6f4"
+overlay0 = "#6c7086"
+surface1 = "#45475a"
+surface0 = "#313244"
+base = "#1e1e2e"
+crust = "#11111b"

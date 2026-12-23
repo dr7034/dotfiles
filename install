@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Links these dotfiles into $HOME. Safe to re-run: anything it would replace is moved
 # aside to <file>.backup-<timestamp> first.
-#   ./install              link files, install the Brewfile, point iTerm2 at iterm2/
+#   ./install              link files and install the Brewfile
 #   ./install --link-only  link files only
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -31,10 +31,13 @@ if [[ ! -f "$HOME/.gitconfig.local" && -f "$HOME/.gitconfig" && ! -L "$HOME/.git
 fi
 
 echo "→ linking dotfiles"
-for f in .zprofile .zshrc .gitconfig .gitignore_global .tmux.conf .config/starship.toml \
-         .claude/settings.json .claude/CLAUDE.md .claude/agents; do
-  link "$f"
-done
+FILES=(
+  .zprofile .zshrc .config/zsh/shortcuts.zsh .config/starship.toml
+  .gitconfig .gitignore_global .tmux.conf
+  .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands
+  "Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
+)
+for f in "${FILES[@]}"; do link "$f"; done
 
 if [[ ! -f "$HOME/.gitconfig.local" ]]; then
   cat > "$HOME/.gitconfig.local" <<'LOCAL'
@@ -56,9 +59,6 @@ if [[ "$(uname)" == "Darwin" ]]; then
     echo "! Homebrew not found: install it from https://brew.sh, then re-run ./install"
   fi
 
-  echo "→ pointing iTerm2 at $REPO/iterm2"
-  defaults write com.googlecode.iterm2 PrefsCustomFolder -string "$REPO/iterm2"
-  defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
 fi
 
 echo "Done. Open a new terminal."

@@ -34,6 +34,15 @@ else
 fi
 alias g='git' t='tmux' c='claude'
 
+# Colours that match the terminal theme (Catppuccin Mocha)
+export FZF_DEFAULT_OPTS="--height 40% --layout reverse --border rounded \
+  --color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8 \
+  --color=info:#cba6f7,pointer:#f5e0dc,marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8,border:#45475a"
+export BAT_THEME="ansi"
+
+# Shortcuts and small commands (see `keys`)
+source "$HOME/.config/zsh/shortcuts.zsh"
+
 # iTerm2 shell integration (marks, badges, "alert on next mark").
 [[ -f "$HOME/.iterm2_shell_integration.zsh" ]] && source "$HOME/.iterm2_shell_integration.zsh"
 

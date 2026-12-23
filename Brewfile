@@ -1,5 +1,6 @@
 # Terminal
 cask "iterm2"
+cask "font-jetbrains-mono-nerd-font"
 brew "tmux"
 brew "starship"
 
