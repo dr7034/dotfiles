@@ -1,80 +1,49 @@
-# Command centre
+# dotfiles
 
-An agent-led desk for an Apple Silicon Mac. **Alan** lives in the background, watches your
-world and speaks first.
-
-- `PLAN.md`: the requirements
-- `SOLUTION.md`: the design
-- `core/`: Alan's core (built so far: calendar, focus rules, greeting, voice)
+Terminal setup for an Apple Silicon Mac: zsh, git, tmux, iTerm2 and Claude Code.
 
 ## Install
 
 ```bash
-./install
+git clone https://github.com/dr7034/dotfiles.git ~/dotfiles
+cd ~/dotfiles && ./install
 ```
 
-The installer:
-- builds the core
-- puts `alan` on your PATH
-- starts it as a login service (launchd)
-- adds the greeting to `~/.zshrc`, backing up the old file to `~/.zshrc.before-alan`
+`./install` does three things:
+- **Links** every file in `home/` into `~`. Anything it replaces is moved aside to
+  `<file>.backup-<timestamp>`.
+- **Installs** the `Brewfile` with Homebrew.
+- **Points iTerm2** at `iterm2/` for its settings.
 
-## Connect your accounts
+Re-running it is safe. Use `./install --link-only` to skip Homebrew and iTerm2.
 
-Secrets go in the macOS Keychain, never in this repo. Config lives in `~/.alan/config.json`.
+## What's here
 
-**1. Claude**, which writes Alan's words. Run one of these:
-
-```bash
-ant auth login        # or: echo "$KEY" | alan secret set anthropic-api-key
-```
-
-If Claude Code warns that its own `/login` is expiring or has ended, run `/login` before you
-do this. Otherwise Claude Code can switch to this sign-in without asking, and bill the
-conversation to that Console organization.
-
-**2. Google Calendar**, both accounts:
-1. In the Google Cloud Console, enable the Calendar API.
-2. Create an OAuth client of type **Desktop app**.
-3. Store the client and sign in to each account:
-
-```bash
-echo "$CLIENT_ID"     | alan secret set google-client-id
-echo "$CLIENT_SECRET" | alan secret set google-client-secret
-alan auth google personal
-alan auth google work
-```
-
-If your work account's admin blocks third-party apps, `alan auth google work` will fail.
-The personal account still works.
-
-**3. Voice**, a natural Scottish man:
-1. Get an ElevenLabs API key.
-2. In ElevenLabs' voice library, pick a Scottish male voice.
-3. Paste its voice ID into `voice.voiceId` in `~/.alan/config.json`.
-4. Store the key and test it:
-
-```bash
-echo "$KEY" | alan secret set elevenlabs-api-key
-alan say "Aye, I'm here."
-```
-
-## Use
-
-| Command | What it does |
+| File | What it does |
 |---|---|
-| *(open a terminal)* | Alan greets you with what's next, what waited, and what's coming |
-| `alan free [minutes]` | Focus off, so everything comes through. Comes back on by itself. |
-| `alan focus` | Focus back on |
-| `alan status` | Focus state, what's waiting, connected accounts |
-| `alan greet --force` | Hear the greeting again now |
-| `alan tick` | Run one pass of the core by hand |
+| `home/.zprofile` | Homebrew environment (Apple Silicon first) |
+| `home/.zshrc` | History, completion, Starship prompt, zoxide, fzf, eza aliases, autosuggestions, syntax highlighting. Each tool loads only if installed. |
+| `home/.gitconfig` | Defaults (`main`, rebase on pull, auto upstream, rerere, zdiff3), delta as pager, short aliases |
+| `home/.gitignore_global` | `.DS_Store`, `.env` files, Claude Code's per-project local settings |
+| `home/.tmux.conf` | Mouse, splits in the current directory, windows numbered from 1, quiet status bar |
+| `home/.config/starship.toml` | A short prompt: directory, git, language versions, slow-command time |
+| `home/.claude/settings.json` | Claude Code permissions. **Allowed:** read-only git and test commands. **Asks first:** pushes and destructive git. **Denied:** force-push and reading `.env`. |
+| `home/.claude/CLAUDE.md` | How Claude should work with you, in every project |
+| `home/.claude/agents/` | Role agents: `planner`, `builder`, `reviewer`, `tester`, `integrator` |
+| `Brewfile` | iTerm2, Claude Code, tmux, Starship and the CLI tools above |
+| `iterm2/` | iTerm2 saves its settings here |
 
-**Logs:** `~/.alan/core.log`. **Focus rules:** the `rules` list in `~/.alan/config.json`.
-Defaults are in `core/src/rules.ts`.
+## Private settings
 
-## Develop
+These files are never committed:
+- **`~/.gitconfig.local`:** your git name, email and signing key. The installer creates it.
+  If you already had a `~/.gitconfig`, it copies your name and email across.
+- **`~/.zshrc.local`:** machine-specific or secret shell settings.
 
-```bash
-cd core && npm test
-```
+## Two things to check
+
+- **iTerm2.** In Settings → General → Settings, set "Save changes" to **Automatically**.
+  Before committing `iterm2/`, look at the diff: it's a public repo, and the settings file
+  can hold window and host details.
+- **Claude Code.** `~/.claude/settings.json` is a link into this repo, so permissions you
+  approve in Claude Code may land here. Review `git diff` before committing.

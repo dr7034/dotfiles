@@ -1,39 +1,64 @@
 #!/usr/bin/env bash
-# Installs Alan's core on this Mac. Safe to re-run.
+# Links these dotfiles into $HOME. Safe to re-run: anything it would replace is moved
+# aside to <file>.backup-<timestamp> first.
+#   ./install              link files, install the Brewfile, point iTerm2 at iterm2/
+#   ./install --link-only  link files only
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
+STAMP="$(date +%Y%m%d-%H%M%S)"
 
-[[ "$(uname)" == "Darwin" ]] || { echo "macOS only."; exit 1; }
-NODE="$(command -v node)" || { echo "Install Node 22.13+ first."; exit 1; }
-"$NODE" -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=13)?0:1)' \
-  || { echo "Node 22.13+ required (found $("$NODE" -v))."; exit 1; }
+link() {
+  local src="$REPO/home/$1" dst="$HOME/$1"
+  mkdir -p "$(dirname "$dst")"
+  if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then return; fi
+  if [[ -e "$dst" || -L "$dst" ]]; then
+    mv "$dst" "$dst.backup-$STAMP"
+    echo "  backed up ~/$1"
+  fi
+  ln -s "$src" "$dst"
+  echo "  linked ~/$1"
+}
 
-echo "→ building core"
-(cd "$REPO/core" && npm ci --silent && npm run -s build)
-chmod +x "$REPO/core/dist/cli.js"
-
-echo "→ linking alan into ~/.local/bin"
-mkdir -p "$HOME/.local/bin" "$HOME/.alan"
-ln -sf "$REPO/core/dist/cli.js" "$HOME/.local/bin/alan"
-
-if [[ ! -f "$HOME/.alan/config.json" ]]; then
-  cp "$REPO/core/config.example.json" "$HOME/.alan/config.json"
-  echo "→ created ~/.alan/config.json (edit it)"
+# Carry an existing git identity over before ~/.gitconfig is replaced.
+if [[ ! -f "$HOME/.gitconfig.local" && -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]]; then
+  name="$(git config -f "$HOME/.gitconfig" user.name || true)"
+  email="$(git config -f "$HOME/.gitconfig" user.email || true)"
+  if [[ -n "$name$email" ]]; then
+    git config -f "$HOME/.gitconfig.local" user.name "$name"
+    git config -f "$HOME/.gitconfig.local" user.email "$email"
+    echo "→ kept your git name and email in ~/.gitconfig.local"
+  fi
 fi
 
-echo "→ starting the core (launchd)"
-PLIST="$HOME/Library/LaunchAgents/com.alan.core.plist"
-mkdir -p "$(dirname "$PLIST")"
-sed -e "s|__NODE__|$NODE|" -e "s|__CLI__|$REPO/core/dist/cli.js|" -e "s|__HOME__|$HOME|g" \
-  "$REPO/launchd/com.alan.core.plist.template" > "$PLIST"
-launchctl bootout "gui/$(id -u)/com.alan.core" 2>/dev/null || true
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+echo "→ linking dotfiles"
+for f in .zprofile .zshrc .gitconfig .gitignore_global .tmux.conf .config/starship.toml \
+         .claude/settings.json .claude/CLAUDE.md .claude/agents; do
+  link "$f"
+done
 
-LINE="source \"$REPO/shell/alan.zsh\""
-if ! grep -qF "$LINE" "$HOME/.zshrc" 2>/dev/null; then
-  [[ -f "$HOME/.zshrc" ]] && cp "$HOME/.zshrc" "$HOME/.zshrc.before-alan"
-  { echo ""; echo "# Alan"; echo 'export PATH="$HOME/.local/bin:$PATH"'; echo "$LINE"; } >> "$HOME/.zshrc"
-  echo "→ added Alan to ~/.zshrc (backup: ~/.zshrc.before-alan)"
+if [[ ! -f "$HOME/.gitconfig.local" ]]; then
+  cat > "$HOME/.gitconfig.local" <<'LOCAL'
+# Private git settings, kept out of the dotfiles repo.
+[user]
+	name =
+	email =
+LOCAL
+  echo "  created ~/.gitconfig.local (add your name and email)"
 fi
 
-echo "Done. Next: core/README.md → 'Connect your accounts'."
+[[ "${1:-}" == "--link-only" ]] && exit 0
+
+if [[ "$(uname)" == "Darwin" ]]; then
+  if command -v brew >/dev/null; then
+    echo "→ installing Brewfile"
+    brew bundle --file="$REPO/Brewfile"
+  else
+    echo "! Homebrew not found: install it from https://brew.sh, then re-run ./install"
+  fi
+
+  echo "→ pointing iTerm2 at $REPO/iterm2"
+  defaults write com.googlecode.iterm2 PrefsCustomFolder -string "$REPO/iterm2"
+  defaults write com.googlecode.iterm2 LoadPrefsFromCustomFolder -bool true
+fi
+
+echo "Done. Open a new terminal."

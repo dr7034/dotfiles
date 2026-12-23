@@ -1,0 +1,35 @@
+[init]
+	defaultBranch = main
+[core]
+	excludesFile = ~/.gitignore_global
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+[pull]
+	rebase = true
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[rebase]
+	autoStash = true
+	updateRefs = true
+[rerere]
+	enabled = true
+[diff]
+	algorithm = histogram
+	colorMoved = default
+[merge]
+	conflictStyle = zdiff3
+[branch]
+	sort = -committerdate
+[alias]
+	st = status -sb
+	sw = switch
+	lg = log --graph --oneline --decorate
+	wt = worktree
+# Name, email and signing live outside the repo. Last, so it can override anything above.
+[include]
+	path = ~/.gitconfig.local
