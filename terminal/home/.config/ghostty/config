@@ -1,0 +1,21 @@
+# Ghostty. Docs: ghostty +show-config --default --docs   Reload: ⌘⇧,
+theme = Catppuccin Mocha
+font-family = JetBrainsMono Nerd Font
+font-size = 15
+window-padding-x = 12
+window-padding-y = 8
+cursor-style = bar
+macos-option-as-alt = true            # ⌥ works as Alt: word jumps, ⌥C, tmux ⌥-arrows
+macos-titlebar-style = tabs
+background-opacity = 0.94
+background-blur = true
+confirm-close-surface = false
+
+# Drop-down terminal: ⌥Space from any app. The first time, macOS asks to allow
+# Ghostty under Privacy & Security → Accessibility; the shortcut needs that.
+keybind = global:alt+space=toggle_quick_terminal
+quick-terminal-position = top
+quick-terminal-size = 55%
+quick-terminal-screen = mouse
+quick-terminal-animation-duration = 0.15
+quick-terminal-space-behavior = move

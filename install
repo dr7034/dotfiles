@@ -1,71 +1,85 @@
 #!/usr/bin/env bash
-# Links these dotfiles into $HOME. Safe to re-run: anything it would replace is moved
-# aside to <file>.backup-<timestamp> first.
-#   ./install              link files and install the Brewfile
-#   ./install --link-only  link files only
+# Sets up this machine from the dotfiles, by category. Safe to re-run: anything it would
+# replace is moved aside to <file>.backup-<timestamp> first.
+#
+#   ./install                     ask which categories (or all, if not run interactively)
+#   ./install core agents         just these
+#   ./install --link-only [...]   link files only: no Homebrew, no setup steps
+#
+# Categories (each is a folder: home/ is linked into ~, Brewfile installed, setup.sh run):
+#   core      zsh, Spaceship prompt, tmux, git, CLI tools          macOS + Linux
+#   agents    Herdr, agent tools, shared roles and scope guardrails macOS + Linux
+#   terminal  Ghostty with the ⌥Space drop-down, font              macOS
+#   apps      Raycast, OrbStack, AeroSpace                          macOS
+#   macos     system settings (key repeat, Finder, Dock)           macOS
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+ALL=(core agents terminal apps macos)
+MAC_ONLY=" terminal apps macos "
+LINK_ONLY=""; CHOSEN=()
+for a in "$@"; do case "$a" in --link-only) LINK_ONLY=1;; -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; *) CHOSEN+=("$a");; esac; done
+IS_MAC=""; [[ "$(uname)" == Darwin ]] && IS_MAC=1
 
-link() {
-  local src="$REPO/home/$1" dst="$HOME/$1"
+applicable() { [[ -n "$IS_MAC" || "$MAC_ONLY" != *" $1 "* ]]; }
+
+if (( ${#CHOSEN[@]} == 0 )); then
+  for c in "${ALL[@]}"; do
+    applicable "$c" || continue
+    if [[ -t 0 ]]; then read -rp "Install $c? [Y/n] " ans; [[ "$ans" =~ ^[Nn] ]] && continue; fi
+    CHOSEN+=("$c")
+  done
+fi
+for c in "${CHOSEN[@]}"; do [[ -d "$REPO/$c" ]] || { echo "unknown category: $c (choose from: ${ALL[*]})"; exit 2; }; done
+
+link() {   # $1: category, $2: path relative to its home/
+  local src="$REPO/$1/home/$2" dst="$HOME/$2"
   mkdir -p "$(dirname "$dst")"
   if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then return; fi
-  if [[ -e "$dst" || -L "$dst" ]]; then
-    mv "$dst" "$dst.backup-$STAMP"
-    echo "  backed up ~/$1"
-  fi
+  if [[ -e "$dst" || -L "$dst" ]]; then mv "$dst" "$dst.backup-$STAMP"; echo "  backed up ~/$2"; fi
   ln -s "$src" "$dst"
-  echo "  linked ~/$1"
+  echo "  linked ~/$2"
 }
 
 # Carry an existing git identity over before ~/.gitconfig is replaced.
-if [[ ! -f "$HOME/.gitconfig.local" && -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]]; then
+keep_git_identity() {
+  [[ ! -f "$HOME/.gitconfig.local" && -f "$HOME/.gitconfig" && ! -L "$HOME/.gitconfig" ]] || return 0
+  local name email
   name="$(git config -f "$HOME/.gitconfig" user.name || true)"
   email="$(git config -f "$HOME/.gitconfig" user.email || true)"
-  if [[ -n "$name$email" ]]; then
-    git config -f "$HOME/.gitconfig.local" user.name "$name"
-    git config -f "$HOME/.gitconfig.local" user.email "$email"
-    echo "→ kept your git name and email in ~/.gitconfig.local"
+  [[ -n "$name$email" ]] || return 0
+  git config -f "$HOME/.gitconfig.local" user.name "$name"
+  git config -f "$HOME/.gitconfig.local" user.email "$email"
+  echo "  kept your git name and email in ~/.gitconfig.local"
+}
+
+for c in "${CHOSEN[@]}"; do
+  if ! applicable "$c"; then echo "→ $c: macOS only, skipped"; continue; fi
+  echo "→ $c"
+  [[ "$c" == core ]] && keep_git_identity
+  if [[ -d "$REPO/$c/home" ]]; then
+    while IFS= read -r -d '' f; do link "$c" "${f#"$REPO/$c/home/"}"; done \
+      < <(find "$REPO/$c/home" \( -type f -o -type l \) -print0 | sort -z)
   fi
-fi
-
-echo "→ linking dotfiles"
-FILES=(
-  .zprofile .zshrc .config/zsh/shortcuts.zsh .config/starship.toml
-  .gitconfig .gitignore_global .tmux.conf
-  .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands
-  .claude/hooks/scope-guard .config/herdr/config.toml .local/bin/today .local/bin/scope
-  "Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
-)
-for f in "${FILES[@]}"; do link "$f"; done
-
-if [[ ! -f "$HOME/.gitconfig.local" ]]; then
-  cat > "$HOME/.gitconfig.local" <<'LOCAL'
-# Private git settings, kept out of the dotfiles repo.
-[user]
-	name =
-	email =
-LOCAL
-  echo "  created ~/.gitconfig.local (add your name and email)"
-fi
-
-[[ "${1:-}" == "--link-only" ]] && exit 0
-
-if [[ "$(uname)" == "Darwin" ]]; then
-  if command -v brew >/dev/null; then
-    echo "→ installing Brewfile"
-    brew bundle --file="$REPO/Brewfile"
-  if command -v herdr >/dev/null; then
-    echo "→ connecting Herdr to Claude Code"
-    herdr integration install claude
-    mkdir -p "$HOME/.claude/skills/herdr"
-    herdr --skill > "$HOME/.claude/skills/herdr/SKILL.md"
+  if [[ "$c" == core && ! -f "$HOME/.gitconfig.local" ]]; then
+    printf '# Private git settings, kept out of the dotfiles repo.\n[user]\n\tname =\n\temail =\n' > "$HOME/.gitconfig.local"
+    echo "  created ~/.gitconfig.local (add your name and email)"
   fi
-  else
-    echo "! Homebrew not found: install it from https://brew.sh, then re-run ./install"
+  [[ -n "$LINK_ONLY" ]] && continue
+
+  if [[ -f "$REPO/$c/Brewfile" ]]; then
+    if command -v brew >/dev/null; then
+      brew bundle --file="$REPO/$c/Brewfile"
+    else
+      echo "  ! Homebrew not found (https://brew.sh). Install these yourself, or install Homebrew and re-run:"
+      grep -E '^(brew|cask) ' "$REPO/$c/Brewfile" | sed 's/^/    /'
+    fi
   fi
+  if [[ "$c" == core && ! -d "$HOME/.antidote" ]] && ! command -v brew >/dev/null; then
+    git clone --depth 1 https://github.com/mattmc3/antidote "$HOME/.antidote" && echo "  installed antidote in ~/.antidote"
+  fi
+  [[ -x "$REPO/$c/setup.sh" ]] && "$REPO/$c/setup.sh"
+done
 
-fi
-
+[[ "$SHELL" == */zsh ]] || echo "Your login shell isn't zsh: run  chsh -s \"\$(command -v zsh)\""
 echo "Done. Open a new terminal."

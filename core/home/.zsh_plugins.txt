@@ -1,0 +1,5 @@
+# Loaded by antidote (see ~/.zshrc). Order matters.
+Aloxaf/fzf-tab                                  # fuzzy tab completion; must come right after compinit
+spaceship-prompt/spaceship-prompt               # the prompt; settings in ~/.config/spaceship.zsh
+zsh-users/zsh-autosuggestions                   # grey suggestions from history
+zdharma-continuum/fast-syntax-highlighting      # colours commands as you type; must be last

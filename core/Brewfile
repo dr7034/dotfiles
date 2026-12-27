@@ -1,0 +1,17 @@
+# core: shell, multiplexer, git and the everyday CLI. Works with Homebrew on macOS and Linux.
+brew "zsh"
+brew "antidote"            # zsh plugins (list: ~/.zsh_plugins.txt)
+brew "tmux"
+brew "fzf"
+brew "zoxide"
+brew "atuin"               # history search; sync stays off unless you set it up
+brew "mise"                # language runtimes per project (node, python, go, ...)
+
+brew "git"
+brew "gh"
+brew "git-delta"
+brew "ripgrep"
+brew "fd"
+brew "bat"
+brew "eza"
+brew "jq"

@@ -1,0 +1,5 @@
+# agents: the workspace and the agent tools. Add or remove tools freely; nothing else
+# in the repo depends on a particular one (see ~/.config/agents/team.conf).
+brew "herdr"                 # agent workspace: herdr.dev
+cask "claude-code"           # Claude Code
+cask "cursor-cli"            # Cursor's command-line agent (uses your Cursor subscription)

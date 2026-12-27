@@ -1,0 +1,5 @@
+# apps (macOS): the rest of the desk.
+cask "raycast"             # launcher (replaces Spotlight; set ⌘Space in Raycast)
+cask "orbstack"            # Docker engine and Linux machines; replaces Docker Desktop
+tap "nikitabobko/tap"
+cask "nikitabobko/tap/aerospace"   # tiling windows; config ~/.config/aerospace/aerospace.toml

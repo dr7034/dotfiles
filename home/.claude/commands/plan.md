@@ -1,9 +1,0 @@
----
-description: Break a goal into small tasks with acceptance criteria (no edits)
-argument-hint: <goal>
----
-Use the **planner** subagent to plan this goal: $ARGUMENTS
-
-Return a numbered task list. For each task: what changes and where, acceptance criteria a
-reviewer can check, and dependencies. End with anything you could not verify. Do not edit
-any files.
