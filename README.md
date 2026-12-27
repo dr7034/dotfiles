@@ -52,7 +52,21 @@ Tool-agnostic: roles, prompts and guardrails are plain files any agent can use.
   keeps them running when you detach (⌃B q).
 - **Shared instructions:** `~/.config/agents/AGENTS.md`. Claude Code reads it as its
   `CLAUDE.md`.
-- **Roles:** `~/.config/agents/roles/`: planner, builder, reviewer, tester, integrator.
+- **Roles:** `~/.config/agents/roles/`, one file each:
+
+  | Role | Job | Limits |
+  |---|---|---|
+  | planner | Breaks the goal into tasks, each with its allowed files | Reads only |
+  | researcher | Answers a question the plan depends on, with sources | Reads only |
+  | builder | Does one task | Scope |
+  | debugger | Reproduces, isolates and fixes one bug | Scope |
+  | tester | Writes and runs tests for the task | Test files, within scope |
+  | reviewer | Checks the work against the task and the scope | Never edits |
+  | security-reviewer | Checks for exploitable security problems | Never edits |
+  | docs-writer | Updates docs to match the change | Docs files, within scope |
+  | integrator | Merges approved work | Checks scope; never pushes without asking |
+
+  To add a role, add a file there and a line to `team.conf`, then re-run `./install agents`.
 - **Prompts:** `~/.config/agents/prompts/`: team, plan, review, commit, handoff, today.
   In Claude Code they're slash commands (`/team`, …). With any other agent, ask it to
   follow the file.

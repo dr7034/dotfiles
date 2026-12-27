@@ -15,6 +15,16 @@ from the JSON each command returns. I'm explicitly asking for worktrees and new 
 - For any other kind, make your first prompt to it the full text of
   `~/.config/agents/roles/<role>.md`, then the task.
 
+**Roles** are in `~/.config/agents/roles/`. Use only the ones the goal needs:
+planner, builder, tester and reviewer always; the others when they apply:
+- **researcher** (`research-<n>`): before or during planning, for any question the plan
+  depends on that nobody has checked. Read-only.
+- **debugger** (`debug-<n>`): instead of a builder, when a task is fixing a failure.
+- **security-reviewer** (`sec-<n>`): alongside the reviewer, when a change touches auth,
+  payments, user data or outside input.
+- **docs-writer** (`docs-<n>`): after approval, when a change alters how something is used.
+  Give it its own scope: just the docs files.
+
 1. **Plan.** Start `plan` (planner) in a new pane and give it the goal. Show me its task
    list, each with its **Files** list, and wait for my go-ahead. I may tighten the lists.
 2. **Build.** For each task: `herdr worktree create --branch <task-slug> --no-focus`; in
