@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Claude Code hook: keeps an agent inside its task's scope (see `scope`).
+# Does nothing unless the current worktree has a scope set.
+#   scope-guard pre    PreToolUse on Edit|Write|MultiEdit|NotebookEdit: block out-of-scope edits
+#   scope-guard post   PostToolUse on Bash: report out-of-scope changes made by commands
+# Exit 2 = Claude Code shows our stderr to the model (and, for pre, blocks the tool call).
+input="$(cat)"
+cwd="$(jq -r '.cwd // empty' <<<"$input")"; cd "${cwd:-.}" 2>/dev/null || exit 0
+command -v scope >/dev/null || PATH="$HOME/.local/bin:$PATH"
+[[ "$(scope show 2>/dev/null)" == "# base "* ]] || exit 0      # no scope here: allow everything
+root="$(scope root)"
+
+case "${1:-}" in
+  pre)
+    path="$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input")"
+    [[ -n "$path" ]] || exit 0
+    [[ "$path" == /* ]] || path="$PWD/$path"
+    # Resolve symlinks via the nearest folder that exists; refuse ".." in the part that doesn't.
+    dir="$(dirname "$path")" rest="$(basename "$path")"
+    while [[ ! -d "$dir" ]]; do rest="$(basename "$dir")/$rest"; dir="$(dirname "$dir")"; done
+    if [[ "/$rest/" == */../* ]]; then echo "Blocked by scope: unresolvable path $path" >&2; exit 2; fi
+    abs="$(cd "$dir" && pwd -P)/$rest"
+    rootp="$(cd "$root" && pwd -P)"
+    if [[ "$abs" != "$rootp"/* ]]; then
+      echo "Blocked by scope: $path is outside this task's worktree ($root). If the task really needs it, stop and raise a handoff instead." >&2
+      exit 2
+    fi
+    rel="${abs#"$rootp"/}"
+    if ! scope in "$rel"; then
+      echo "Blocked by scope: $rel is not in this task's allowed files:" >&2
+      grep -v '^#' "$(git rev-parse --absolute-git-dir)/dotfiles-scope" | sed 's/^/  /' >&2
+      echo "Do the task within those files. If it can't be done without $rel, stop and raise a handoff saying why." >&2
+      exit 2
+    fi ;;
+  post)
+    out="$(scope check -q)" && exit 0
+    { echo "Scope violation: that command changed files outside this task's scope:"
+      sed 's/^/  /' <<<"$out"
+      echo "Undo those changes now (git checkout -- <file>, or delete new files), then continue within scope or raise a handoff."; } >&2
+    exit 2 ;;
+esac
+exit 0

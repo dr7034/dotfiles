@@ -69,7 +69,7 @@ keys() {
   print "${m}  Commands${r}"
   print "  wt <name>     new worktree + branch       ports / killport <port>"
   print "  mkcd <dir>    make and enter a folder     keys  this list"
-  print "  today         ask Claude about your day"
+  print "  today         ask Claude about your day   scope set|show|check  task file limits"
   print "${m}  Claude Code${r}  ${d}(type / in a session)${r}"
   print "  /team <goal>  you talk to the lead; it runs builders, reviewers, testers in Herdr"
   print "  /today  /plan  /review  /commit  /handoff"

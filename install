@@ -35,7 +35,7 @@ FILES=(
   .zprofile .zshrc .config/zsh/shortcuts.zsh .config/starship.toml
   .gitconfig .gitignore_global .tmux.conf
   .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands
-  .config/herdr/config.toml .local/bin/today
+  .claude/hooks/scope-guard .config/herdr/config.toml .local/bin/today .local/bin/scope
   "Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
 )
 for f in "${FILES[@]}"; do link "$f"; done
