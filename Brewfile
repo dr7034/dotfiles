@@ -22,6 +22,3 @@ brew "fd"
 brew "bat"
 brew "eza"
 brew "jq"
-
-# Day view: reads macOS Calendar (add Google accounts in System Settings → Internet Accounts)
-brew "ical-buddy"

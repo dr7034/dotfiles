@@ -1,127 +1,36 @@
 #!/usr/bin/env bash
-# today: your day at a glance. Calendar (personal + work, via macOS Calendar),
-# Slack mentions and DMs, GitHub reviews and PRs, Linear issues, and Claude Code agents.
-#
-#   today          show it (uses data up to 10 minutes old, otherwise refreshes)
-#   today -f       refresh now
-#   today --auto   used by ~/.zshrc: show only if you haven't seen it in 30 minutes
+# today: ask Claude about your day (uses your connectors; see ~/.claude/commands/today.md)
+#   today          fresh answer
+#   today --auto   used by ~/.zshrc: after 30 min away, show the last answer and fetch a new one
 set -uo pipefail
-
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/today"
-mkdir -p "$CACHE"
-FRESH_SECS=600
-AUTO_SECS=1800
-TIMEOUT=4
-
-# Catppuccin Mocha
-M=$'\e[38;2;203;166;247m' T=$'\e[38;2;205;214;244m' D=$'\e[38;2;108;112;134m'
-G=$'\e[38;2;166;227;161m' Y=$'\e[38;2;249;226;175m' R=$'\e[38;2;243;139;168m'
-B=$'\e[38;2;137;180;250m' BOLD=$'\e[1m' X=$'\e[0m'
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/today"; mkdir -p "$CACHE"
+PROMPT_FILE="$HOME/.claude/commands/today.md"
+M=$'\e[38;2;203;166;247m' D=$'\e[38;2;108;112;134m' B=$'\e[1m' X=$'\e[0m'
 
 mtime() { if [[ "$(uname)" == Darwin ]]; then stat -f %m "$1"; else stat -c %Y "$1"; fi; }
 age() { [[ -f "$1" ]] && echo $(( $(date +%s) - $(mtime "$1") )) || echo 999999; }
-limit() { perl -e 'alarm shift; exec @ARGV' "$TIMEOUT" "$@"; }   # macOS has no `timeout`
-secret() { security find-generic-password -s dotfiles -a "$1" -w 2>/dev/null || printenv "DOTFILES_$(tr a-z- A-Z_ <<<"$1")"; }
 
-fetch_calendar() {
-  command -v icalBuddy >/dev/null || { echo "!run brew install ical-buddy, then allow Calendar access" > "$CACHE/cal_today"; : > "$CACHE/cal_next"; return; }
-  local common=(-nc -nrd -iep "title,datetime" -po "datetime,title" -ps "| |" -tf "%H:%M" -b "")
-  limit icalBuddy -n "${common[@]}" -df "" eventsToday 2>/dev/null | sed 's/^ *//' > "$CACHE/cal_today.tmp"
-  limit icalBuddy "${common[@]}" -df "%a %d" "eventsFrom:tomorrow" "to:today+3" 2>/dev/null | sed 's/^ *//' > "$CACHE/cal_next.tmp"
-  mv "$CACHE/cal_today.tmp" "$CACHE/cal_today"; mv "$CACHE/cal_next.tmp" "$CACHE/cal_next"
+ask() {
+  local prompt; prompt="$(awk 'f>=2; /^---$/{f++}' "$PROMPT_FILE")"   # body without frontmatter
+  claude -p "$prompt" > "$CACHE/answer.tmp" 2>/dev/null && [[ -s "$CACHE/answer.tmp" ]] &&
+    mv "$CACHE/answer.tmp" "$CACHE/answer"
 }
 
-fetch_github() {
-  command -v gh >/dev/null || return
-  local fmt='.[] | "\(.repository.nameWithOwner)#\(.number)\t\(.title)"'
-  limit gh search prs --review-requested=@me --state=open --limit 8 --json repository,number,title --jq "$fmt" > "$CACHE/gh_review.tmp" 2>/dev/null &&
-    mv "$CACHE/gh_review.tmp" "$CACHE/gh_review"
-  limit gh search prs --author=@me --state=open --limit 8 --json repository,number,title --jq "$fmt" > "$CACHE/gh_mine.tmp" 2>/dev/null &&
-    mv "$CACHE/gh_mine.tmp" "$CACHE/gh_mine"
-}
-
-fetch_linear() {
-  local key; key="$(secret linear-api-key)" || true
-  [[ -n "$key" ]] || { rm -f "$CACHE/linear"; return; }
-  local q='{"query":"{ viewer { assignedIssues(first: 10, orderBy: updatedAt, filter: { state: { type: { nin: [\"completed\", \"canceled\"] } } }) { nodes { identifier title dueDate state { name } } } } }"}'
-  limit curl -sf https://api.linear.app/graphql -H "Authorization: $key" -H "Content-Type: application/json" -d "$q" 2>/dev/null |
-    jq -r '.data.viewer.assignedIssues.nodes[] | "\(.identifier)\t\(.title)\t\(.state.name)\t\(.dueDate // "")"' > "$CACHE/linear.tmp" 2>/dev/null &&
-    mv "$CACHE/linear.tmp" "$CACHE/linear"
-}
-
-fetch_slack() {
-  local token; token="$(secret slack-token)" || true
-  [[ -n "$token" ]] || { rm -f "$CACHE/slack"; return; }
-  local me; me="$(limit curl -sf https://slack.com/api/auth.test -H "Authorization: Bearer $token" | jq -r 'select(.ok) | .user_id')"
-  [[ -n "$me" ]] || return
-  local since; since="$(date -v-1d +%F 2>/dev/null || date -d yesterday +%F)"
-  # Mentions of you, and DMs to you, since yesterday
-  limit curl -sfG https://slack.com/api/search.messages -H "Authorization: Bearer $token" \
-      --data-urlencode "query=<@$me> after:$since" --data-urlencode "count=6" --data-urlencode "sort=timestamp" > "$CACHE/slack_m.json" &
-  limit curl -sfG https://slack.com/api/search.messages -H "Authorization: Bearer $token" \
-      --data-urlencode "query=to:@me after:$since" --data-urlencode "count=6" --data-urlencode "sort=timestamp" > "$CACHE/slack_d.json" &
-  wait
-  jq -rs '[.[] | select(.ok) | .messages.matches[]] | unique_by(.ts) | sort_by(.ts) | reverse | .[:8][]
-          | "\(if .channel.is_im then "DM" else "#" + (.channel.name // "?") end)\t\(.username // .user)\t\(.text | gsub("\\s+"; " ") | .[:70])"' \
-      "$CACHE/slack_m.json" "$CACHE/slack_d.json" > "$CACHE/slack.tmp" 2>/dev/null && mv "$CACHE/slack.tmp" "$CACHE/slack"
-  rm -f "$CACHE/slack_m.json" "$CACHE/slack_d.json"
-}
-
-refresh() {
-  fetch_calendar & fetch_slack & fetch_github & fetch_linear &
-  wait
-  touch "$CACHE/fetched"
-}
-
-section() { printf '\n  %s▍%s %s%s%s\n' "$M" "$X" "$BOLD$T" "$1" "$X"; }
-
-render() {
-  local h; h=$(date +%H)
-  local hello="evening"; (( 10#$h < 12 )) && hello="morning"; (( 10#$h >= 12 && 10#$h < 18 )) && hello="afternoon"
-  printf '\n  %s%s%s  %s· good %s%s\n' "$BOLD$M" "$(date '+%A %-d %B')" "$X" "$D" "$hello" "$X"
-
-  section "Today"
-  if [[ -s "$CACHE/cal_today" ]]; then
-    if grep -q '^!' "$CACHE/cal_today" 2>/dev/null; then printf '    %s%s%s\n' "$Y" "$(cut -c2- "$CACHE/cal_today")" "$X"
-    else while IFS= read -r l; do printf '    %s\n' "$T$l$X"; done < "$CACHE/cal_today"; fi
-  else printf '    %snothing else in the calendar today%s\n' "$D" "$X"; fi
-
-  if [[ -s "$CACHE/cal_next" ]]; then
-    section "Coming up"
-    head -8 "$CACHE/cal_next" | while IFS= read -r l; do printf '    %s\n' "$D$l$X"; done
-  fi
-
-  if [[ -s "$CACHE/slack" ]]; then
-    section "Slack"
-    while IFS=$'\t' read -r where who text; do printf '    %s%-14s%s %s%-12s%s %s\n' "$M" "$where" "$X" "$D" "$who" "$X" "$text"; done < "$CACHE/slack"
-  fi
-
-  if [[ -s "$CACHE/gh_review" ]]; then
-    section "Reviews waiting on you"
-    while IFS=$'\t' read -r ref title; do printf '    %s%-28s%s %s\n' "$Y" "$ref" "$X" "$title"; done < "$CACHE/gh_review"
-  fi
-  if [[ -s "$CACHE/gh_mine" ]]; then
-    section "Your open PRs"
-    while IFS=$'\t' read -r ref title; do printf '    %s%-28s%s %s\n' "$B" "$ref" "$X" "$title"; done < "$CACHE/gh_mine"
-  fi
-  if [[ -s "$CACHE/linear" ]]; then
-    section "Linear"
-    while IFS=$'\t' read -r id title state due; do
-      printf '    %s%-9s%s %s %s(%s%s)%s\n' "$G" "$id" "$X" "$title" "$D" "$state" "${due:+, due $due}" "$X"
-    done < "$CACHE/linear"
-  fi
-
-  local agents; agents="$(command -v agents >/dev/null && agents --summary)"
-  if [[ -n "$agents" ]]; then section "Agents"; printf '    %s\n' "$agents"; fi
+show() {
+  printf '\n  %s%s%s\n' "$B$M" "$(date '+%A %-d %B')" "$X"
+  [[ -f "$CACHE/answer" ]] && sed 's/^/  /' "$CACHE/answer"
+  local a; a="$(command -v agents >/dev/null && agents --summary)"
+  [[ -n "$a" ]] && printf '\n  %sClaude sessions:%s %s\n' "$M" "$X" "$a"
+  [[ -f "$CACHE/answer" ]] && printf '  %sas of %s%s\n' "$D" "$(date -r "$CACHE/answer" +%H:%M 2>/dev/null)" "$X"
   printf '\n'
 }
 
+command -v claude >/dev/null || { echo "today needs Claude Code (brew install --cask claude-code)"; exit 1; }
 case "${1:-}" in
-  -f|--fresh) refresh; render ;;
   --auto)
-    (( $(age "$CACHE/shown") >= AUTO_SECS )) || exit 0
-    (( $(age "$CACHE/fetched") < FRESH_SECS )) || refresh
-    render; touch "$CACHE/shown" ;;
-  "") (( $(age "$CACHE/fetched") < FRESH_SECS )) || refresh; render; touch "$CACHE/shown" ;;
-  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+    (( $(age "$CACHE/shown") >= 1800 )) || exit 0
+    touch "$CACHE/shown"
+    if [[ -f "$CACHE/answer" ]]; then show; ( ask & ) ; else printf '  %sasking Claude about your day… run `today` in a minute%s\n' "$D" "$X"; ( ask & ); fi ;;
+  "") printf '  %sasking Claude…%s\r' "$D" "$X"; ask; show; touch "$CACHE/shown" ;;
+  *) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac
