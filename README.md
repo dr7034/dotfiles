@@ -9,8 +9,10 @@ Catppuccin Mocha with JetBrains Mono Nerd Font.
   and the time on the right.
 - **Your day:** `today` (or `/today` in Claude Code) asks Claude for your calendars,
   Slack, Linear and GitHub through your connectors. Shown when you sit down.
-- **Agents in the prompt:** `!2 ◆1` means two Claude sessions are waiting on you and one
-  is working. Hidden when none are running.
+- **Agent team:** run `herdr`, start `claude`, and type `/team <goal>`. You talk to that
+  one lead; it starts builder, reviewer and tester agents in their own Herdr panes and
+  worktrees, and stops before merging. Herdr shows every agent as working, blocked or done,
+  and they keep running when you detach (⌃B q).
 - **Shortcuts:** run `keys` for the full list.
 
 ## Install
@@ -20,10 +22,14 @@ git clone https://github.com/dr7034/dotfiles.git ~/dotfiles
 cd ~/dotfiles && ./install
 ```
 
-`./install` does two things:
+`./install` does three things:
 - **Links** every file in `home/` into `~`. Anything it replaces is moved aside to
   `<file>.backup-<timestamp>`.
 - **Installs** the `Brewfile` with Homebrew.
+- **Connects Herdr to Claude Code:** `herdr integration install claude`, plus Herdr's agent
+  skill in `~/.claude/skills/herdr`. The integration adds hook entries to
+  `~/.claude/settings.json`, which is linked to this repo, so review that diff before
+  committing it.
 
 Re-running it is safe. Use `./install --link-only` to skip Homebrew.
 
@@ -47,10 +53,9 @@ Default. The **Overlay** profile needs nothing: ⌥Space works as soon as iTerm2
 | `home/.claude/agents/` | Role agents: `planner`, `builder`, `reviewer`, `tester`, `integrator` |
 | `home/.claude/commands/` | Slash commands: `/plan`, `/team`, `/review`, `/commit`, `/handoff` |
 | `home/.claude/statusline.sh` | Claude Code status line: model · folder · branch |
-| `home/.claude/hooks/agent-state` | Records each Claude session's state (working, waiting on you, done) |
 | `home/.local/bin/today` | Asks Claude about your day and shows it |
-| `home/.local/bin/agents` | Lists Claude sessions; feeds the prompt and `today` |
-| `Brewfile` | iTerm2, the Nerd Font, Claude Code, tmux, Starship and the CLI tools above |
+| `home/.config/herdr/config.toml` | Herdr: Catppuccin, state symbols, scratch and `today` popups |
+| `Brewfile` | iTerm2, the Nerd Font, Claude Code, Herdr, tmux, Starship and the CLI tools above |
 
 ## Private settings
 
@@ -79,8 +84,9 @@ non-interactive `today` isn't blocked.
 | Anywhere | **⌥Space** overlay |
 | Shell | **↑↓** history by prefix · **⌃R** history search · **⌃T** files · **⌥C** cd · **⌃G** jump to project · **⌃Space** accept suggestion · **⌃X⌃E** edit in editor · **⌃O** Claude Code here (`c` then ⌃O continues the last chat) |
 | tmux | **⌥←→↑↓** panes · **⌥1–9** windows · prefix **\|** / **-** split · prefix **a** Claude window · prefix **f** project popup · prefix **r** reload |
-| Claude Code | **/today** · **/plan** · **/team** · **/review** · **/commit** · **/handoff** |
-| Commands | `today` your day · `agents` Claude sessions · `wt <name>` worktree + branch · `ports` · `killport <port>` · `mkcd <dir>` · `keys` |
+| Claude Code | **/team** lead an agent team in Herdr · **/today** · **/plan** · **/review** · **/commit** · **/handoff** |
+| Herdr | prefix **q** detach · prefix **t** scratch popup · prefix **d** your day · prefix **?** every key |
+| Commands | `today` your day · `wt <name>` worktree + branch · `ports` · `killport <port>` · `mkcd <dir>` · `keys` |
 
 ## One thing to check
 

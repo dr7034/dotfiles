@@ -19,8 +19,6 @@ ask() {
 show() {
   printf '\n  %s%s%s\n' "$B$M" "$(date '+%A %-d %B')" "$X"
   [[ -f "$CACHE/answer" ]] && sed 's/^/  /' "$CACHE/answer"
-  local a; a="$(command -v agents >/dev/null && agents --summary)"
-  [[ -n "$a" ]] && printf '\n  %sClaude sessions:%s %s\n' "$M" "$X" "$a"
   [[ -f "$CACHE/answer" ]] && printf '  %sas of %s%s\n' "$D" "$(date -r "$CACHE/answer" +%H:%M 2>/dev/null)" "$X"
   printf '\n'
 }

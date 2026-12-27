@@ -1,0 +1,33 @@
+# Herdr: the workspace your agents live in. https://herdr.dev/docs/configuration/
+# Reload after editing: herdr server reload-config
+
+[theme]
+name = "catppuccin"
+
+[ui]
+status_indicators = "symbols"          # blocked / working / done / idle by shape, not just colour
+tab_bar_right = [
+  { type = "zoom" },
+  { type = "datetime", format = "%a %H:%M" },
+]
+
+[worktrees]
+directory = "~/.herdr/worktrees"       # agents' worktrees: <dir>/<repo>/<branch>
+
+# prefix+t   scratch terminal over everything; exit to close
+[[keys.command]]
+key = "prefix+t"
+type = "popup"
+command = "exec \"${SHELL:-sh}\""
+description = "scratch terminal"
+width = "80%"
+height = "80%"
+
+# prefix+d   your day
+[[keys.command]]
+key = "prefix+d"
+type = "popup"
+command = "today; printf 'press enter to close'; read _"
+description = "today"
+width = "80%"
+height = "85%"

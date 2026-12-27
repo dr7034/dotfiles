@@ -2,6 +2,7 @@
 cask "iterm2"
 cask "font-jetbrains-mono-nerd-font"
 brew "tmux"
+brew "herdr"               # agent workspace: herdr.dev
 brew "starship"
 
 # Claude Code

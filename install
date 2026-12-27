@@ -34,8 +34,8 @@ echo "→ linking dotfiles"
 FILES=(
   .zprofile .zshrc .config/zsh/shortcuts.zsh .config/starship.toml
   .gitconfig .gitignore_global .tmux.conf
-  .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands .claude/hooks
-  .local/bin/today .local/bin/agents
+  .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands
+  .config/herdr/config.toml .local/bin/today
   "Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
 )
 for f in "${FILES[@]}"; do link "$f"; done
@@ -56,6 +56,12 @@ if [[ "$(uname)" == "Darwin" ]]; then
   if command -v brew >/dev/null; then
     echo "→ installing Brewfile"
     brew bundle --file="$REPO/Brewfile"
+  if command -v herdr >/dev/null; then
+    echo "→ connecting Herdr to Claude Code"
+    herdr integration install claude
+    mkdir -p "$HOME/.claude/skills/herdr"
+    herdr --skill > "$HOME/.claude/skills/herdr/SKILL.md"
+  fi
   else
     echo "! Homebrew not found: install it from https://brew.sh, then re-run ./install"
   fi
