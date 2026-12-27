@@ -8,7 +8,8 @@ Catppuccin Mocha with JetBrains Mono Nerd Font.
 - **Prompt:** pill-shaped segments: directory, git, language versions, command duration,
   and the time on the right.
 - **Your day:** the first terminal you open after 30 minutes away shows `today`: your
-  calendars, coming days, GitHub reviews and PRs, Linear issues, and Claude agents.
+  calendars, coming days, Slack mentions and DMs, GitHub reviews and PRs, Linear issues,
+  and Claude agents. It fetches when you open it; nothing runs in the background.
 - **Agents in the prompt:** `!2 ◆1` means two Claude sessions are waiting on you and one
   is working. Hidden when none are running.
 - **Shortcuts:** run `keys` for the full list.
@@ -70,6 +71,10 @@ Each source shows up once it's set up, and stays out of the way until then.
 - **Linear:** create a personal API key in Linear (Settings → Account → Security & access),
   then store it in the Keychain, not the repo:
   `security add-generic-password -s dotfiles -a linear-api-key -w`
+
+- **Slack:** create a Slack app for your workspace (api.slack.com/apps), add the user
+  token scope `search:read`, install it, and copy the User OAuth Token (`xoxp-…`):
+  `security add-generic-password -s dotfiles -a slack-token -w`
 
 `today -f` refreshes now; otherwise it reuses data up to 10 minutes old.
 

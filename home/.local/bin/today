@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # today: your day at a glance. Calendar (personal + work, via macOS Calendar),
-# GitHub reviews and PRs, Linear issues, and Claude Code agents.
+# Slack mentions and DMs, GitHub reviews and PRs, Linear issues, and Claude Code agents.
 #
 #   today          show it (uses data up to 10 minutes old, otherwise refreshes)
 #   today -f       refresh now
@@ -49,8 +49,26 @@ fetch_linear() {
     mv "$CACHE/linear.tmp" "$CACHE/linear"
 }
 
+fetch_slack() {
+  local token; token="$(secret slack-token)" || true
+  [[ -n "$token" ]] || { rm -f "$CACHE/slack"; return; }
+  local me; me="$(limit curl -sf https://slack.com/api/auth.test -H "Authorization: Bearer $token" | jq -r 'select(.ok) | .user_id')"
+  [[ -n "$me" ]] || return
+  local since; since="$(date -v-1d +%F 2>/dev/null || date -d yesterday +%F)"
+  # Mentions of you, and DMs to you, since yesterday
+  limit curl -sfG https://slack.com/api/search.messages -H "Authorization: Bearer $token" \
+      --data-urlencode "query=<@$me> after:$since" --data-urlencode "count=6" --data-urlencode "sort=timestamp" > "$CACHE/slack_m.json" &
+  limit curl -sfG https://slack.com/api/search.messages -H "Authorization: Bearer $token" \
+      --data-urlencode "query=to:@me after:$since" --data-urlencode "count=6" --data-urlencode "sort=timestamp" > "$CACHE/slack_d.json" &
+  wait
+  jq -rs '[.[] | select(.ok) | .messages.matches[]] | unique_by(.ts) | sort_by(.ts) | reverse | .[:8][]
+          | "\(if .channel.is_im then "DM" else "#" + (.channel.name // "?") end)\t\(.username // .user)\t\(.text | gsub("\\s+"; " ") | .[:70])"' \
+      "$CACHE/slack_m.json" "$CACHE/slack_d.json" > "$CACHE/slack.tmp" 2>/dev/null && mv "$CACHE/slack.tmp" "$CACHE/slack"
+  rm -f "$CACHE/slack_m.json" "$CACHE/slack_d.json"
+}
+
 refresh() {
-  fetch_calendar & fetch_github & fetch_linear &
+  fetch_calendar & fetch_slack & fetch_github & fetch_linear &
   wait
   touch "$CACHE/fetched"
 }
@@ -71,6 +89,11 @@ render() {
   if [[ -s "$CACHE/cal_next" ]]; then
     section "Coming up"
     head -8 "$CACHE/cal_next" | while IFS= read -r l; do printf '    %s\n' "$D$l$X"; done
+  fi
+
+  if [[ -s "$CACHE/slack" ]]; then
+    section "Slack"
+    while IFS=$'\t' read -r where who text; do printf '    %s%-14s%s %s%-12s%s %s\n' "$M" "$where" "$X" "$D" "$who" "$X" "$text"; done < "$CACHE/slack"
   fi
 
   if [[ -s "$CACHE/gh_review" ]]; then
