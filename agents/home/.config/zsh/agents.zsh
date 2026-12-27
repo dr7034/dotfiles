@@ -23,6 +23,7 @@ _agent_keys() {
   print "  herdr         agent workspace; inside: prefix ? for keys, prefix q detach"
   print "  prefix d      your day (in Herdr)         prefix t  scratch terminal (in Herdr)"
   print "  today         your day                    scope set|show|check  task file limits"
+  print "  role list     all roles                   role new <name> [--private]  make one"
   print "  Lead a team:  in Herdr, ask your agent to follow ~/.config/agents/prompts/team.md"
   print "                (Claude Code: /team <goal>)"
 }

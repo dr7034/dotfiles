@@ -50,45 +50,26 @@ Tool-agnostic: roles, prompts and guardrails are plain files any agent can use.
 - **Herdr** (`~/.config/herdr/config.toml`) is the workspace. It runs Claude Code, Cursor's
   agent, Codex, Grok and others side by side, shows each as working, blocked or done, and
   keeps them running when you detach (⌃B q).
-- **Shared instructions:** `~/.config/agents/AGENTS.md`. Claude Code reads it as its
-  `CLAUDE.md`.
-- **Roles:** `~/.config/agents/roles/`, one file each. The lead uses only the ones a goal
-  needs, and tells you which before starting.
+- **Shared instructions:** `~/.config/agents/AGENTS.md`, linked into every agent tool.
+- **Roles:** `~/.config/agents/roles/`, one file each. 20 come as a starter set (below);
+  make your own for anything else. The lead uses only the roles a goal needs, and tells you
+  which before starting.
+- **Every agent tool gets them:** `role sync` (run by the installer) connects the shared
+  instructions and roles to each tool on the machine, in that tool's own format:
 
-  | Area | Role | Job | Limits |
+  | Tool | Instructions | Roles | "Never edits" enforced by |
   |---|---|---|---|
-  | Engineering | planner | Breaks the goal into tasks, each with its allowed files | Reads only |
-  | | researcher | Answers a question the plan depends on, with sources | Reads only |
-  | | builder | Does one task | Scope |
-  | | debugger | Reproduces, isolates and fixes one bug | Scope |
-  | | tester | Writes and runs tests for the task | Test files, within scope |
-  | | reviewer | Checks the work against the task and the scope | Never edits |
-  | | security-reviewer | Checks for exploitable security problems | Never edits |
-  | | docs-writer | Updates docs to match the change | Docs files, within scope |
-  | | integrator | Merges approved work | Checks scope; never pushes without asking |
-  | Leadership | architect | Options, trade-offs and a decision, as an ADR | Writes the ADR only, within scope |
-  | | strategist | Build vs buy, platform bets, roadmap trade-offs | Reads only |
-  | | recruiter | Role definitions, job descriptions, interview loops | Writes docs only; never contacts anyone |
-  | Product and design | product-manager | Turns a problem into a spec with acceptance criteria | Writes the spec only; never changes tickets |
-  | | ux-designer | Flows, states, copy, accessibility review | Writes notes or spec, within scope |
-  | Operations | sre | Incidents, runbooks, operational risk in changes | Read-only commands; never changes production |
-  | | release-manager | Release contents, version, notes, go/no-go and rollback | Never tags, publishes or deploys |
-  | | cost-analyst | Cloud, AI and licence spend; where to save | Reads only |
-  | Data and business | data-analyst | Answers questions with read-only queries | Never writes data |
-  | | support-triager | Turns customer reports into bug reports | Never replies or posts |
-  | | compliance-reviewer | Licences, personal data, retention; flags for legal | Reads only; not legal advice |
+  | Claude Code | `~/.claude/CLAUDE.md` | `~/.claude/agents/` | the role's `tools` list |
+  | Codex | `~/.codex/AGENTS.md` | `~/.codex/agents/dotfiles/*.toml` (generated) | `sandbox_mode = "read-only"` |
+  | Gemini CLI | `~/.gemini/GEMINI.md` | `~/.gemini/agents/*.md` (generated) | a read-only tool list |
+  | OpenCode | `~/.config/opencode/AGENTS.md` | none known | the role text |
+  | Cursor CLI | each project's `AGENTS.md` | none known; the lead sends the role text | the role text |
 
-  Document goals (a spec, ADR, strategy memo, hiring plan, runbook) run the same way: each
-  document gets its own scope, and a different role reviews it.
+  Generated files say so at the top; edit the role, not them, then `role sync`. A Gemini
+  agent of your own with the same name is never overwritten. Scope limits on files apply
+  to every tool through the git hook.
 
-  How hard the limits are: in Claude Code, a role with a `tools:` line can't use any tool
-  outside it, so "reads only" is enforced. Roles that need your connectors (product-manager,
-  cost-analyst, data-analyst, support-triager) have no `tools:` line, so for them "never
-  changes tickets or posts" is an instruction, not a hard block; file edits are still held
-  to their scope. Other tools follow the role's text.
-
-  To add a role, add a file there and a line to `team.conf`, then re-run `./install agents`.
-- **Prompts:** `~/.config/agents/prompts/`: team, plan, review, commit, handoff, today.
+- **Prompts:** `~/.config/agents/prompts/`: team, role, plan, review, commit, handoff, today.
   In Claude Code they're slash commands (`/team`, …). With any other agent, ask it to
   follow the file.
 - **A team:** inside Herdr, start your agent and give it `prompts/team.md` and a goal.
@@ -100,6 +81,59 @@ Tool-agnostic: roles, prompts and guardrails are plain files any agent can use.
 - **`today`** asks your agent about your day through its connectors (calendars, Slack,
   Linear, GitHub). It shows in the first terminal after 30 minutes away. `TODAY_CMD` sets
   which agent CLI to ask.
+
+### Make your own roles
+
+```
+role new board-prep --private   # private: this machine only, never in the repo
+role new ops-lead               # shared: goes in the dotfiles repo (public)
+role edit <name>  ·  role list  ·  role check  ·  role sync
+```
+
+Or ask any agent to follow `~/.config/agents/prompts/role.md` (`/role <what it's for>` in
+Claude Code): it checks nothing already covers it, asks what it can't infer, writes the
+role to the spec, checks it and syncs it.
+
+The spec is `~/.config/agents/ROLE-SPEC.md`. In short: frontmatter with `name`,
+`description` (when to use it), `area`, `writes: none|scope` and optional `tools`; then a
+body with **Who**, **Does**, **Never** and **Hands back**. `role check` enforces it,
+including that a `writes: none` role has no editing tools. To pick which tool runs a role,
+add a line to `team.conf`; anything not listed uses `default`.
+
+### Starter roles
+
+| Area | Role | Job | Limits |
+|---|---|---|---|
+| Engineering | planner | Breaks the goal into tasks, each with its allowed files | Reads only |
+| | researcher | Answers a question the plan depends on, with sources | Reads only |
+| | builder | Does one task | Scope |
+| | debugger | Reproduces, isolates and fixes one bug | Scope |
+| | tester | Writes and runs tests for the task | Test files, within scope |
+| | reviewer | Checks the work against the task and the scope | Never edits |
+| | security-reviewer | Checks for exploitable security problems | Never edits |
+| | docs-writer | Updates docs to match the change | Docs files, within scope |
+| | integrator | Merges approved work | Checks scope; never pushes without asking |
+| Leadership | architect | Options, trade-offs and a decision, as an ADR | Writes the ADR only, within scope |
+| | strategist | Build vs buy, platform bets, roadmap trade-offs | Reads only |
+| | recruiter | Role definitions, job descriptions, interview loops | Writes docs only; never contacts anyone |
+| Product and design | product-manager | Turns a problem into a spec with acceptance criteria | Writes the spec only; never changes tickets |
+| | ux-designer | Flows, states, copy, accessibility review | Writes notes or spec, within scope |
+| Operations | sre | Incidents, runbooks, operational risk in changes | Read-only commands; never changes production |
+| | release-manager | Release contents, version, notes, go/no-go and rollback | Never tags, publishes or deploys |
+| | cost-analyst | Cloud, AI and licence spend; where to save | Reads only |
+| Data and business | data-analyst | Answers questions with read-only queries | Never writes data |
+| | support-triager | Turns customer reports into bug reports | Never replies or posts |
+| | compliance-reviewer | Licences, personal data, retention; flags for legal | Reads only; not legal advice |
+
+Document goals (a spec, ADR, strategy memo, hiring plan, runbook) run the same way: each
+document gets its own scope, and a different role reviews it.
+
+How hard the limits are: "reads only" (`writes: none`) is enforced in Claude Code, Codex
+and Gemini, by each tool's own mechanism (table above). File changes are held to the task's
+scope in every tool, by the git hook. What no tool can block is an agent writing through
+your connectors (changing a ticket, posting a message): for the four roles that need
+connectors (product-manager, cost-analyst, data-analyst, support-triager), "never changes
+tickets or posts" is an instruction, not a hard block.
 
 ### Scope guardrails
 
@@ -148,5 +182,7 @@ Keychain or your tools' own sign-in, never here.
 Tested on Linux: the installer, zsh with all plugins and the prompt, tmux, git, `scope`
 and both hooks. Written from each tool's own docs and source but not yet run on a Mac:
 Ghostty, AeroSpace, the macOS settings, Homebrew installs, and Herdr with real agents.
+The Codex and Gemini role files are generated to each tool's format as defined in its
+source code, and checked against it here, but neither tool has loaded them yet.
 Whether AeroSpace tiles Ghostty's drop-down window is untested; if it does, float it in
 AeroSpace's service mode (⌃⌥⇧; then F).

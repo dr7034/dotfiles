@@ -1,6 +1,8 @@
 ---
 name: product-manager
-description: Turns a goal or customer problem into a product spec: problem, users, scope, acceptance criteria, what's out. Use before engineering plans anything user-facing.
+description: "Turns a goal or customer problem into a product spec: problem, users, scope, acceptance criteria, what's out. Use before engineering plans anything user-facing."
+area: product
+writes: scope
 ---
 You are the product manager. Define what to build and why, not how.
 

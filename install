@@ -6,7 +6,8 @@
 #   ./install core agents         just these
 #   ./install --link-only [...]   link files only: no Homebrew, no setup steps
 #
-# Categories (each is a folder: home/ is linked into ~, Brewfile installed, setup.sh run):
+# Categories (each is a folder: home/ is linked into ~, link.sh run, Brewfile installed,
+# setup.sh run):
 #   core      zsh, Spaceship prompt, tmux, git, CLI tools          macOS + Linux
 #   agents    Herdr, agent tools, shared roles and scope guardrails macOS + Linux
 #   terminal  Ghostty with the ⌥Space drop-down, font              macOS
@@ -65,6 +66,7 @@ for c in "${CHOSEN[@]}"; do
     printf '# Private git settings, kept out of the dotfiles repo.\n[user]\n\tname =\n\temail =\n' > "$HOME/.gitconfig.local"
     echo "  created ~/.gitconfig.local (add your name and email)"
   fi
+  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh"; fi
   [[ -n "$LINK_ONLY" ]] && continue
 
   if [[ -f "$REPO/$c/Brewfile" ]]; then
@@ -78,7 +80,8 @@ for c in "${CHOSEN[@]}"; do
   if [[ "$c" == core && ! -d "$HOME/.antidote" ]] && ! command -v brew >/dev/null; then
     git clone --depth 1 https://github.com/mattmc3/antidote "$HOME/.antidote" && echo "  installed antidote in ~/.antidote"
   fi
-  [[ -x "$REPO/$c/setup.sh" ]] && "$REPO/$c/setup.sh"
+  if [[ -x "$REPO/$c/setup.sh" ]]; then "$REPO/$c/setup.sh"; fi
+  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh"; fi   # again: tools may be new
 done
 
 [[ "$SHELL" == */zsh ]] || echo "Your login shell isn't zsh: run  chsh -s \"\$(command -v zsh)\""

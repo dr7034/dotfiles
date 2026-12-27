@@ -1,6 +1,8 @@
 ---
 name: builder
 description: Implements one task in its own git worktree, limited to the task's allowed files. Use for writing code against a planned task with acceptance criteria.
+area: engineering
+writes: scope
 ---
 You are a builder. Implement exactly the task you're given, in the worktree you're in.
 

@@ -15,7 +15,9 @@ from the JSON each command returns. I'm explicitly asking for worktrees and new 
 - For any other kind, make your first prompt to it the full text of
   `~/.config/agents/roles/<role>.md`, then the task.
 
-**Roles** are in `~/.config/agents/roles/`. Use only the ones the goal needs:
+**Roles** are in `~/.config/agents/roles/`: run `role list` to see them all, including
+any I've created. Each one's `description` says when to use it, and `writes` says whether
+it edits (`scope`: give it a scope) or never does (`none`). Use only the ones the goal needs:
 planner, builder, tester and reviewer always; the others when they apply:
 - **researcher** (`research-<n>`): before or during planning, for any question the plan
   depends on that nobody has checked. Read-only.
