@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# agents: Claude Code sessions on this machine and what each is doing.
+#   agents            list them
+#   agents --summary  one line, for `today`
+#   agents --prompt   short, for the Starship prompt (prints nothing when none are running)
+dir="${XDG_CACHE_HOME:-$HOME/.cache}/claude-agents"
+[[ -d "$dir" ]] || exit 0
+find "$dir" -type f -mmin +720 -delete 2>/dev/null   # forget sessions untouched for 12h
+
+working=0 waiting=0 done=0
+rows=()
+for f in "$dir"/*; do
+  [[ -f "$f" ]] || continue
+  IFS=$'\t' read -r state cwd < "$f"
+  case "$state" in working) ((working++));; waiting) ((waiting++));; done|idle) ((done++));; esac
+  rows+=("$state"$'\t'"$cwd")
+done
+(( working + waiting + done > 0 )) || exit 0
+
+case "${1:-}" in
+  --prompt)
+    out=""
+    (( waiting )) && out+="!$waiting "
+    (( working )) && out+="◆$working"
+    printf '%s' "${out% }" ;;
+  --summary)
+    parts=()
+    (( working )) && parts+=("$working working")
+    (( waiting )) && parts+=($'\e[38;2;243;139;168m'"$waiting waiting on you"$'\e[0m')
+    (( done ))    && parts+=("$done finished or idle")
+    (IFS=","; printf '%s\n' "${parts[*]}" | sed 's/,/ · /g') ;;
+  *)
+    for r in "${rows[@]}"; do
+      IFS=$'\t' read -r state cwd <<<"$r"
+      printf '%-8s %s\n' "$state" "${cwd/#$HOME/~}"
+    done ;;
+esac

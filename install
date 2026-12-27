@@ -34,7 +34,8 @@ echo "→ linking dotfiles"
 FILES=(
   .zprofile .zshrc .config/zsh/shortcuts.zsh .config/starship.toml
   .gitconfig .gitignore_global .tmux.conf
-  .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands
+  .claude/settings.json .claude/CLAUDE.md .claude/statusline.sh .claude/agents .claude/commands .claude/hooks
+  .local/bin/today .local/bin/agents
   "Library/Application Support/iTerm2/DynamicProfiles/dotfiles.json"
 )
 for f in "${FILES[@]}"; do link "$f"; done

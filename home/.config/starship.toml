@@ -5,7 +5,7 @@ add_newline = true
 command_timeout = 500
 
 format = """
-[](mauve)$os$directory[](fg:mauve bg:surface0)$git_branch$git_status[](fg:surface0 bg:surface1)$nodejs$python$golang$rust$bun$deno[](fg:surface1) $cmd_duration$jobs
+[](mauve)$os$directory[](fg:mauve bg:surface0)$git_branch$git_status[](fg:surface0 bg:surface1)$nodejs$python$golang$rust$bun$deno[](fg:surface1) ${custom.agents}$cmd_duration$jobs
 $character"""
 
 right_format = "$time"
@@ -63,6 +63,14 @@ format = "[ $symbol $version ]($style)"
 [deno]
 style = "bg:surface1 fg:green"
 format = "[ $symbol $version ]($style)"
+
+# Claude Code sessions: "!2" waiting on you, "◆3" working. Hidden when none are running.
+[custom.agents]
+command = "agents --prompt"
+when = "agents --prompt | grep -q ."
+shell = ["bash", "--noprofile", "--norc"]
+style = "bold fg:red"
+format = "[$output]($style) "
 
 [cmd_duration]
 min_time = 3000

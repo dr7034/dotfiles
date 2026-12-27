@@ -43,6 +43,9 @@ export BAT_THEME="ansi"
 # Shortcuts and small commands (see `keys`)
 source "$HOME/.config/zsh/shortcuts.zsh"
 
+# Your day, when you sit down: shown in the first terminal after 30 minutes away.
+(( $+commands[today] )) && today --auto
+
 # iTerm2 shell integration (marks, badges, "alert on next mark").
 [[ -f "$HOME/.iterm2_shell_integration.zsh" ]] && source "$HOME/.iterm2_shell_integration.zsh"
 

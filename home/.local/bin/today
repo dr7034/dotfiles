@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# today: your day at a glance. Calendar (personal + work, via macOS Calendar),
+# GitHub reviews and PRs, Linear issues, and Claude Code agents.
+#
+#   today          show it (uses data up to 10 minutes old, otherwise refreshes)
+#   today -f       refresh now
+#   today --auto   used by ~/.zshrc: show only if you haven't seen it in 30 minutes
+set -uo pipefail
+
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/today"
+mkdir -p "$CACHE"
+FRESH_SECS=600
+AUTO_SECS=1800
+TIMEOUT=4
+
+# Catppuccin Mocha
+M=$'\e[38;2;203;166;247m' T=$'\e[38;2;205;214;244m' D=$'\e[38;2;108;112;134m'
+G=$'\e[38;2;166;227;161m' Y=$'\e[38;2;249;226;175m' R=$'\e[38;2;243;139;168m'
+B=$'\e[38;2;137;180;250m' BOLD=$'\e[1m' X=$'\e[0m'
+
+mtime() { if [[ "$(uname)" == Darwin ]]; then stat -f %m "$1"; else stat -c %Y "$1"; fi; }
+age() { [[ -f "$1" ]] && echo $(( $(date +%s) - $(mtime "$1") )) || echo 999999; }
+limit() { perl -e 'alarm shift; exec @ARGV' "$TIMEOUT" "$@"; }   # macOS has no `timeout`
+secret() { security find-generic-password -s dotfiles -a "$1" -w 2>/dev/null || printenv "DOTFILES_$(tr a-z- A-Z_ <<<"$1")"; }
+
+fetch_calendar() {
+  command -v icalBuddy >/dev/null || { echo "!run brew install ical-buddy, then allow Calendar access" > "$CACHE/cal_today"; : > "$CACHE/cal_next"; return; }
+  local common=(-nc -nrd -iep "title,datetime" -po "datetime,title" -ps "| |" -tf "%H:%M" -b "")
+  limit icalBuddy -n "${common[@]}" -df "" eventsToday 2>/dev/null | sed 's/^ *//' > "$CACHE/cal_today.tmp"
+  limit icalBuddy "${common[@]}" -df "%a %d" "eventsFrom:tomorrow" "to:today+3" 2>/dev/null | sed 's/^ *//' > "$CACHE/cal_next.tmp"
+  mv "$CACHE/cal_today.tmp" "$CACHE/cal_today"; mv "$CACHE/cal_next.tmp" "$CACHE/cal_next"
+}
+
+fetch_github() {
+  command -v gh >/dev/null || return
+  local fmt='.[] | "\(.repository.nameWithOwner)#\(.number)\t\(.title)"'
+  limit gh search prs --review-requested=@me --state=open --limit 8 --json repository,number,title --jq "$fmt" > "$CACHE/gh_review.tmp" 2>/dev/null &&
+    mv "$CACHE/gh_review.tmp" "$CACHE/gh_review"
+  limit gh search prs --author=@me --state=open --limit 8 --json repository,number,title --jq "$fmt" > "$CACHE/gh_mine.tmp" 2>/dev/null &&
+    mv "$CACHE/gh_mine.tmp" "$CACHE/gh_mine"
+}
+
+fetch_linear() {
+  local key; key="$(secret linear-api-key)" || true
+  [[ -n "$key" ]] || { rm -f "$CACHE/linear"; return; }
+  local q='{"query":"{ viewer { assignedIssues(first: 10, orderBy: updatedAt, filter: { state: { type: { nin: [\"completed\", \"canceled\"] } } }) { nodes { identifier title dueDate state { name } } } } }"}'
+  limit curl -sf https://api.linear.app/graphql -H "Authorization: $key" -H "Content-Type: application/json" -d "$q" 2>/dev/null |
+    jq -r '.data.viewer.assignedIssues.nodes[] | "\(.identifier)\t\(.title)\t\(.state.name)\t\(.dueDate // "")"' > "$CACHE/linear.tmp" 2>/dev/null &&
+    mv "$CACHE/linear.tmp" "$CACHE/linear"
+}
+
+refresh() {
+  fetch_calendar & fetch_github & fetch_linear &
+  wait
+  touch "$CACHE/fetched"
+}
+
+section() { printf '\n  %s▍%s %s%s%s\n' "$M" "$X" "$BOLD$T" "$1" "$X"; }
+
+render() {
+  local h; h=$(date +%H)
+  local hello="evening"; (( 10#$h < 12 )) && hello="morning"; (( 10#$h >= 12 && 10#$h < 18 )) && hello="afternoon"
+  printf '\n  %s%s%s  %s· good %s%s\n' "$BOLD$M" "$(date '+%A %-d %B')" "$X" "$D" "$hello" "$X"
+
+  section "Today"
+  if [[ -s "$CACHE/cal_today" ]]; then
+    if grep -q '^!' "$CACHE/cal_today" 2>/dev/null; then printf '    %s%s%s\n' "$Y" "$(cut -c2- "$CACHE/cal_today")" "$X"
+    else while IFS= read -r l; do printf '    %s\n' "$T$l$X"; done < "$CACHE/cal_today"; fi
+  else printf '    %snothing else in the calendar today%s\n' "$D" "$X"; fi
+
+  if [[ -s "$CACHE/cal_next" ]]; then
+    section "Coming up"
+    head -8 "$CACHE/cal_next" | while IFS= read -r l; do printf '    %s\n' "$D$l$X"; done
+  fi
+
+  if [[ -s "$CACHE/gh_review" ]]; then
+    section "Reviews waiting on you"
+    while IFS=$'\t' read -r ref title; do printf '    %s%-28s%s %s\n' "$Y" "$ref" "$X" "$title"; done < "$CACHE/gh_review"
+  fi
+  if [[ -s "$CACHE/gh_mine" ]]; then
+    section "Your open PRs"
+    while IFS=$'\t' read -r ref title; do printf '    %s%-28s%s %s\n' "$B" "$ref" "$X" "$title"; done < "$CACHE/gh_mine"
+  fi
+  if [[ -s "$CACHE/linear" ]]; then
+    section "Linear"
+    while IFS=$'\t' read -r id title state due; do
+      printf '    %s%-9s%s %s %s(%s%s)%s\n' "$G" "$id" "$X" "$title" "$D" "$state" "${due:+, due $due}" "$X"
+    done < "$CACHE/linear"
+  fi
+
+  local agents; agents="$(command -v agents >/dev/null && agents --summary)"
+  if [[ -n "$agents" ]]; then section "Agents"; printf '    %s\n' "$agents"; fi
+  printf '\n'
+}
+
+case "${1:-}" in
+  -f|--fresh) refresh; render ;;
+  --auto)
+    (( $(age "$CACHE/shown") >= AUTO_SECS )) || exit 0
+    (( $(age "$CACHE/fetched") < FRESH_SECS )) || refresh
+    render; touch "$CACHE/shown" ;;
+  "") (( $(age "$CACHE/fetched") < FRESH_SECS )) || refresh; render; touch "$CACHE/shown" ;;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

@@ -7,6 +7,10 @@ Catppuccin Mocha with JetBrains Mono Nerd Font.
   from the top of the screen, on every desktop. Press it again to hide it.
 - **Prompt:** pill-shaped segments: directory, git, language versions, command duration,
   and the time on the right.
+- **Your day:** the first terminal you open after 30 minutes away shows `today`: your
+  calendars, coming days, GitHub reviews and PRs, Linear issues, and Claude agents.
+- **Agents in the prompt:** `!2 ◆1` means two Claude sessions are waiting on you and one
+  is working. Hidden when none are running.
 - **Shortcuts:** run `keys` for the full list.
 
 ## Install
@@ -43,6 +47,9 @@ Default. The **Overlay** profile needs nothing: ⌥Space works as soon as iTerm2
 | `home/.claude/agents/` | Role agents: `planner`, `builder`, `reviewer`, `tester`, `integrator` |
 | `home/.claude/commands/` | Slash commands: `/plan`, `/team`, `/review`, `/commit`, `/handoff` |
 | `home/.claude/statusline.sh` | Claude Code status line: model · folder · branch |
+| `home/.claude/hooks/agent-state` | Records each Claude session's state (working, waiting on you, done) |
+| `home/.local/bin/today` | The day view |
+| `home/.local/bin/agents` | Lists Claude sessions; feeds the prompt and `today` |
 | `Brewfile` | iTerm2, the Nerd Font, Claude Code, tmux, Starship and the CLI tools above |
 
 ## Private settings
@@ -52,6 +59,20 @@ These files are never committed:
   If you already had a `~/.gitconfig`, it copies your name and email across.
 - **`~/.zshrc.local`:** machine-specific or secret shell settings.
 
+## Setting up `today`
+
+Each source shows up once it's set up, and stays out of the way until then.
+
+- **Calendars (personal and work):** add both Google accounts in System Settings →
+  Internet Accounts, turn on Calendars, and allow Calendar access the first time
+  `today` runs. `ical-buddy` (in the Brewfile) reads them from there.
+- **GitHub:** run `gh auth login` once.
+- **Linear:** create a personal API key in Linear (Settings → Account → Security & access),
+  then store it in the Keychain, not the repo:
+  `security add-generic-password -s dotfiles -a linear-api-key -w`
+
+`today -f` refreshes now; otherwise it reuses data up to 10 minutes old.
+
 ## Shortcuts
 
 | Where | Keys |
@@ -60,7 +81,7 @@ These files are never committed:
 | Shell | **↑↓** history by prefix · **⌃R** history search · **⌃T** files · **⌥C** cd · **⌃G** jump to project · **⌃Space** accept suggestion · **⌃X⌃E** edit in editor · **⌃O** Claude Code here (`c` then ⌃O continues the last chat) |
 | tmux | **⌥←→↑↓** panes · **⌥1–9** windows · prefix **\|** / **-** split · prefix **a** Claude window · prefix **f** project popup · prefix **r** reload |
 | Claude Code | **/plan** · **/team** · **/review** · **/commit** · **/handoff** |
-| Commands | `wt <name>` worktree + branch · `ports` · `killport <port>` · `mkcd <dir>` · `keys` |
+| Commands | `today` your day · `agents` Claude sessions · `wt <name>` worktree + branch · `ports` · `killport <port>` · `mkcd <dir>` · `keys` |
 
 ## One thing to check
 

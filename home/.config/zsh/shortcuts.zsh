@@ -66,6 +66,7 @@ keys() {
   print "${m}  Commands${r}"
   print "  wt <name>     new worktree + branch       ports / killport <port>"
   print "  mkcd <dir>    make and enter a folder     keys  this list"
+  print "  today         your day (today -f refreshes)  agents  Claude sessions and their state"
   print "${m}  Claude Code${r}  ${d}(type / in a session)${r}"
   print "  /plan  /team  /review  /commit  /handoff"
   print ""
