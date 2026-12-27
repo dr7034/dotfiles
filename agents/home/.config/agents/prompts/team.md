@@ -25,6 +25,20 @@ planner, builder, tester and reviewer always; the others when they apply:
 - **docs-writer** (`docs-<n>`): after approval, when a change alters how something is used.
   Give it its own scope: just the docs files.
 
+Beyond engineering, pick by what the goal needs: **architect** for hard-to-reverse
+design choices, **strategist** for build-vs-buy and roadmap calls, **product-manager**
+for a spec before anything user-facing, **ux-designer** for flows and interfaces, **sre**
+for incidents and operational risk, **release-manager** once work is merged,
+**cost-analyst** for spend, **data-analyst** for numbers, **support-triager** for
+customer reports, **compliance-reviewer** for licences and personal data, **recruiter**
+for hiring. Tell me which roles you'll use, and why, when you show me the plan.
+
+**Goals that produce documents, not code** (a spec, an ADR, a strategy memo, a hiring
+plan, a runbook): same flow. The planner lists the documents and their file paths; the
+right role writes each one in its own worktree with that file as its scope; a second,
+different role reviews it (for example the strategist reviews the product spec, the sre
+reviews the architect's ADR). Nothing is sent, posted or published.
+
 1. **Plan.** Start `plan` (planner) in a new pane and give it the goal. Show me its task
    list, each with its **Files** list, and wait for my go-ahead. I may tighten the lists.
 2. **Build.** For each task: `herdr worktree create --branch <task-slug> --no-focus`; in

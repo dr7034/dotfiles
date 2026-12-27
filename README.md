@@ -52,19 +52,40 @@ Tool-agnostic: roles, prompts and guardrails are plain files any agent can use.
   keeps them running when you detach (⌃B q).
 - **Shared instructions:** `~/.config/agents/AGENTS.md`. Claude Code reads it as its
   `CLAUDE.md`.
-- **Roles:** `~/.config/agents/roles/`, one file each:
+- **Roles:** `~/.config/agents/roles/`, one file each. The lead uses only the ones a goal
+  needs, and tells you which before starting.
 
-  | Role | Job | Limits |
-  |---|---|---|
-  | planner | Breaks the goal into tasks, each with its allowed files | Reads only |
-  | researcher | Answers a question the plan depends on, with sources | Reads only |
-  | builder | Does one task | Scope |
-  | debugger | Reproduces, isolates and fixes one bug | Scope |
-  | tester | Writes and runs tests for the task | Test files, within scope |
-  | reviewer | Checks the work against the task and the scope | Never edits |
-  | security-reviewer | Checks for exploitable security problems | Never edits |
-  | docs-writer | Updates docs to match the change | Docs files, within scope |
-  | integrator | Merges approved work | Checks scope; never pushes without asking |
+  | Area | Role | Job | Limits |
+  |---|---|---|---|
+  | Engineering | planner | Breaks the goal into tasks, each with its allowed files | Reads only |
+  | | researcher | Answers a question the plan depends on, with sources | Reads only |
+  | | builder | Does one task | Scope |
+  | | debugger | Reproduces, isolates and fixes one bug | Scope |
+  | | tester | Writes and runs tests for the task | Test files, within scope |
+  | | reviewer | Checks the work against the task and the scope | Never edits |
+  | | security-reviewer | Checks for exploitable security problems | Never edits |
+  | | docs-writer | Updates docs to match the change | Docs files, within scope |
+  | | integrator | Merges approved work | Checks scope; never pushes without asking |
+  | Leadership | architect | Options, trade-offs and a decision, as an ADR | Writes the ADR only, within scope |
+  | | strategist | Build vs buy, platform bets, roadmap trade-offs | Reads only |
+  | | recruiter | Role definitions, job descriptions, interview loops | Writes docs only; never contacts anyone |
+  | Product and design | product-manager | Turns a problem into a spec with acceptance criteria | Writes the spec only; never changes tickets |
+  | | ux-designer | Flows, states, copy, accessibility review | Writes notes or spec, within scope |
+  | Operations | sre | Incidents, runbooks, operational risk in changes | Read-only commands; never changes production |
+  | | release-manager | Release contents, version, notes, go/no-go and rollback | Never tags, publishes or deploys |
+  | | cost-analyst | Cloud, AI and licence spend; where to save | Reads only |
+  | Data and business | data-analyst | Answers questions with read-only queries | Never writes data |
+  | | support-triager | Turns customer reports into bug reports | Never replies or posts |
+  | | compliance-reviewer | Licences, personal data, retention; flags for legal | Reads only; not legal advice |
+
+  Document goals (a spec, ADR, strategy memo, hiring plan, runbook) run the same way: each
+  document gets its own scope, and a different role reviews it.
+
+  How hard the limits are: in Claude Code, a role with a `tools:` line can't use any tool
+  outside it, so "reads only" is enforced. Roles that need your connectors (product-manager,
+  cost-analyst, data-analyst, support-triager) have no `tools:` line, so for them "never
+  changes tickets or posts" is an instruction, not a hard block; file edits are still held
+  to their scope. Other tools follow the role's text.
 
   To add a role, add a file there and a line to `team.conf`, then re-run `./install agents`.
 - **Prompts:** `~/.config/agents/prompts/`: team, plan, review, commit, handoff, today.
