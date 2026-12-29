@@ -30,9 +30,11 @@ of the one macOS permission to grant (Accessibility, for Ghostty and AeroSpace).
 needs nothing else, then ends with `doctor`: a report of what's set up and what isn't
 (run it any time; `doctor --strict` exits 1 if anything is missing).
 
-**Tested on a fresh Mac on every push:** `.github/workflows/mac.yml` removes the test
-Mac's preinstalled Homebrew, runs the one-line bootstrap with no keyboard, then `doctor`.
-It runs on Apple Silicon and Intel; each result is committed to `ci/mac-report-<runner>.md`.
+**Checks on every push** (`.github/workflows/mac.yml`): script syntax, configs parse,
+roles meet the spec. **Fresh-Mac test, started by hand** (Actions → mac → Run workflow):
+removes the test Mac's Homebrew, runs the one-line bootstrap with no keyboard, then
+`doctor`, on Apple Silicon and Intel; results go to `ci/mac-report-<runner>.md`. It has
+not run yet: GitHub hasn't assigned this account a Mac.
 
 Anything the installer would replace is moved aside to `<file>.backup-<timestamp>`.
 Re-running it is safe. `--link-only` links files without installing anything.

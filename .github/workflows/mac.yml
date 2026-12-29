@@ -33,6 +33,9 @@ jobs:
         run: HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME" && DOTFILES_ANY_OS=1 HOME="$HOME" ./install --link-only agents >/dev/null && HOME="$HOME" "$HOME/.local/bin/role" check
 
   fresh-mac:
+    # Only when started by hand (Actions tab → mac → Run workflow): this account isn't
+    # being given Mac runners, so on every push it would only queue and be cancelled.
+    if: github.event_name == 'workflow_dispatch'
     # Apple Silicon and Intel, independently: arm64 runners are often queued for capacity.
     strategy:
       fail-fast: false
