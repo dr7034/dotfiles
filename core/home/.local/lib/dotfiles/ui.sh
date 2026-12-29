@@ -69,16 +69,22 @@ ui_secret() {
 }
 # ui_choose VAR "Question" "key|label" ...: a choice; the default is UI_DEFAULT if set,
 # else the first option
-ui_choose() {
+ui_choose() {   # UI_NUM=1: show 1 2 3 instead of the keys (for keys nobody wants to type)
   local _var="$1" _q="$2"; shift 2
-  local _o _k _default="${UI_DEFAULT:-}"
+  local _o _k _n=0 _default="${UI_DEFAULT:-}" _shown=""
+  [[ -z "$_default" ]] && _default="${1%%|*}"
   ui_line "$_q"
   for _o in "$@"; do
-    _k="${_o%%|*}"; [[ -z "$_default" ]] && _default="$_k"
+    _n=$((_n+1)); _k="${_o%%|*}"
+    [[ -n "${UI_NUM:-}" ]] && { [[ "$_k" == "$_default" ]] && _shown="$_n"; _k="$_n"; }
     printf '  %s│%s     %s%s%s  %s\n' "$C_DIM" "$C_OFF" "$C_SKY" "$_k" "$C_OFF" "${_o#*|}"
   done
-  local _a; ui_ask _a "choose" "$_default"
-  for _o in "$@"; do [[ "${_o%%|*}" == "$_a" ]] && { eval "$_var=\$_a"; return; }; done
+  local _a; ui_ask _a "choose" "${_shown:-$_default}"
+  _n=0
+  for _o in "$@"; do
+    _n=$((_n+1))
+    if [[ "${_o%%|*}" == "$_a" || ( -n "${UI_NUM:-}" && "$_n" == "$_a" ) ]]; then eval "$_var=\${_o%%|*}"; return; fi
+  done
   eval "$_var=\$_default"
 }
 ui_yes() {   # ui_yes "Question": default yes

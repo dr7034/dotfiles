@@ -11,8 +11,9 @@ background-opacity = 0.94
 background-blur = true
 confirm-close-surface = false
 
-# Drop-down terminal: ⌥Space from any app. The first time, macOS asks to allow
-# Ghostty under Privacy & Security → Accessibility; the shortcut needs that.
+# Drop-down terminal: ⌥Space from any app (pick another key and side with `look`).
+# The first time, macOS asks to allow Ghostty under Privacy & Security → Accessibility;
+# the shortcut needs that.
 keybind = global:alt+space=toggle_quick_terminal
 quick-terminal-position = top
 quick-terminal-size = 55%
@@ -20,5 +21,5 @@ quick-terminal-screen = mouse
 quick-terminal-animation-duration = 0.15
 quick-terminal-space-behavior = move
 
-# Your theme from `look` (this Mac only; loaded last, so it wins). ? = fine if missing.
+# Your theme and drop-down key from `look` (this Mac only; loaded last, so it wins). ? = fine if missing.
 config-file = ?~/.config/dotfiles/ghostty.local

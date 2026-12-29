@@ -40,15 +40,20 @@ ports()    { lsof -nP -iTCP -sTCP:LISTEN; }
 killport() { [[ -n "$1" ]] && lsof -ti tcp:"$1" | xargs -r kill; }
 
 keys() {
-  local m=$'\e[38;2;203;166;247m' d=$'\e[38;2;108;112;134m' r=$'\e[0m'
+  local m=$'\e[35m' d=$'\e[90m' r=$'\e[0m'   # ANSI, so it follows the theme
   h() { print "${m}  $1${r}${2:+  ${d}$2${r}}"; }
+  # Your keys from `look` (defaults if you haven't run it). Locals, so nothing leaks.
+  local THEME MODE LAYOUT SYMBOL CLOCK QT_KEY QT_POS WM_MOD WM_KEYS QT_LABEL WM_LABEL
+  [[ -r ~/.config/dotfiles/look.conf ]] && source ~/.config/dotfiles/look.conf
+  local q="${QT_LABEL:-⌥Space}" w="${WM_LABEL:-⌃⌥}" dirs="H J K L"
+  [[ "$WM_KEYS" == arrows ]] && dirs="← ↓ ↑ →"
   print ""
   if [[ "$OSTYPE" == darwin* ]]; then
-    h "Mac"
-    print "  ⌥Space        drop-down terminal (Ghostty), from any app"
-    print "  ⌃⌥1…9         go to workspace (AeroSpace)  ⌃⌥⇧1…9  send window there"
-    print "  ⌃⌥H J K L     focus window               ⌃⌥⇧H J K L  move it"
-    print "  ⌃⌥/  ⌃⌥F      change layout / fullscreen ⌘Space  Raycast"
+    h "Mac" "change these with: look"
+    printf '  %-14s %s\n' "$q" "drop-down terminal (Ghostty), from any app"
+    printf '  %-14s %-27s %s\n' "${w}1…9" "go to workspace (AeroSpace)" "${w}⇧1…9  send window there"
+    printf '  %-14s %-27s %s\n' "$w$dirs" "focus window" "${w}⇧$dirs  move it"
+    printf '  %-14s %-27s %s\n' "$w/  ${w}F" "change layout / fullscreen" "⌘Space  Raycast"
   fi
   h "Shell"
   print "  ↑ ↓           history matching what you've typed"

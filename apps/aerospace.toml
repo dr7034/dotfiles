@@ -1,0 +1,70 @@
+# AeroSpace: tiling windows. Docs: https://nikitabobko.github.io/AeroSpace/guide
+# Template: `look` writes ~/.config/aerospace/aerospace.toml from this, with your keys in
+# place of @MOD@ (the modifier, default ctrl-alt so plain ⌥ stays free for the terminal)
+# and @LEFT@ @DOWN@ @UP@ @RIGHT@ (h j k l or arrows). Change keys with `look`; change
+# anything else here and run `look --apply`.
+config-version = 2
+start-at-login = true
+after-startup-command = []
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+accordion-padding = 30
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+automatically-unhide-macos-hidden-apps = false
+key-mapping.preset = 'qwerty'
+
+gaps.inner.horizontal = 8
+gaps.inner.vertical = 8
+gaps.outer.left = 8
+gaps.outer.bottom = 8
+gaps.outer.top = 8
+gaps.outer.right = 8
+
+# Apps that shouldn't tile
+on-window-detected = [
+  { if = 'test %{app-bundle-id} = com.apple.systempreferences', run = 'layout floating' },
+  { if = 'test %{app-bundle-id} = com.raycast.macos', run = 'layout floating' },
+]
+
+[mode.main.binding]
+@MOD@-slash = 'layout tiles horizontal vertical'
+@MOD@-comma = 'layout accordion horizontal vertical'
+@MOD@-f = 'fullscreen'
+@MOD@-@LEFT@ = 'focus left'
+@MOD@-@DOWN@ = 'focus down'
+@MOD@-@UP@ = 'focus up'
+@MOD@-@RIGHT@ = 'focus right'
+@MOD@-shift-@LEFT@ = 'move left'
+@MOD@-shift-@DOWN@ = 'move down'
+@MOD@-shift-@UP@ = 'move up'
+@MOD@-shift-@RIGHT@ = 'move right'
+@MOD@-minus = 'resize smart -50'
+@MOD@-equal = 'resize smart +50'
+@MOD@-tab = 'workspace-back-and-forth'
+@MOD@-shift-semicolon = 'mode service'
+@MOD@-1 = 'workspace 1'
+@MOD@-2 = 'workspace 2'
+@MOD@-3 = 'workspace 3'
+@MOD@-4 = 'workspace 4'
+@MOD@-5 = 'workspace 5'
+@MOD@-6 = 'workspace 6'
+@MOD@-7 = 'workspace 7'
+@MOD@-8 = 'workspace 8'
+@MOD@-9 = 'workspace 9'
+@MOD@-shift-1 = 'move-node-to-workspace 1'
+@MOD@-shift-2 = 'move-node-to-workspace 2'
+@MOD@-shift-3 = 'move-node-to-workspace 3'
+@MOD@-shift-4 = 'move-node-to-workspace 4'
+@MOD@-shift-5 = 'move-node-to-workspace 5'
+@MOD@-shift-6 = 'move-node-to-workspace 6'
+@MOD@-shift-7 = 'move-node-to-workspace 7'
+@MOD@-shift-8 = 'move-node-to-workspace 8'
+@MOD@-shift-9 = 'move-node-to-workspace 9'
+
+[mode.service.binding]
+esc = ['reload-config', 'mode main']
+r = ['flatten-workspace-tree', 'mode main']          # reset layout
+f = ['layout floating tiling', 'mode main']          # float / tile the window
+backspace = ['close-all-windows-but-current', 'mode main']

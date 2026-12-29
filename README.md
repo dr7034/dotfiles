@@ -42,7 +42,10 @@ Gruvbox) installs the next time Zed opens.
 **Zed settings** are merged, not linked, because Zed rewrites its own file: the dotfiles
 add the font (JetBrains Mono Nerd Font, as in Ghostty) and theme only where you haven't
 set them, and never undo your changes. If your file has comments, a copy is kept as
-`settings.json.before-dotfiles`, since rewriting drops them. Choices are saved on the Mac (`~/.config/dotfiles/`), not in the repo. Run
+`settings.json.before-dotfiles`, since rewriting drops them. It also sets your keys: the drop-down terminal's key
+(⌥Space, ⌃\` or ⌥\`) and which side it slides in from, and AeroSpace's modifier (⌃⌥,
+⌥ or ⌃⌥⌘) with H J K L or arrows. `keys` shows whatever you picked. Choices are saved
+on the Mac (`~/.config/dotfiles/`), not in the repo. Run
 `signin` or `look` again any time. The installer asks for your password once at the start and
 needs nothing else, then ends with `doctor`: a report of what's set up and what isn't
 (run it any time; `doctor --strict` exits 1 if anything is missing).
@@ -217,7 +220,10 @@ shortcut needs it.
 - **Raycast:** launcher. To use it on ⌘Space, turn off Spotlight's shortcut first.
 - **OrbStack:** Docker engine and Linux machines; replaces Docker Desktop.
 - **AeroSpace** (`~/.config/aerospace/aerospace.toml`): tiles windows automatically.
-  Everything is on ⌃⌥, so ⌥ stays free for the terminal:
+  AeroSpace can't include other files, so `look` writes this file from the repo's
+  `apps/aerospace.toml` with your keys filled in. Edit the template, not the file; a
+  config you wrote yourself is moved to a `.backup` first. By default everything is on
+  ⌃⌥, so ⌥ stays free for the terminal:
   ⌃⌥1–9 workspaces, ⌃⌥⇧1–9 send a window there, ⌃⌥HJKL focus, ⌃⌥⇧HJKL move,
   ⌃⌥/ layout, ⌃⌥F fullscreen. AeroSpace needs Accessibility permission too.
 
