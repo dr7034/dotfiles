@@ -159,5 +159,7 @@ ui_end
 write_files
 echo
 echo "  ${C_GREEN}${C_BOLD}Saved.${C_OFF} ${C_DIM}New terminals use it. In Ghostty, ⌘⇧, reloads now (theme and $(qt_label "$QT_KEY")).${C_OFF}"
-echo "  ${C_DIM}AeroSpace windows: $(wm_label "$WM_MOD") + $([[ "$WM_KEYS" == arrows ]] && echo "arrows" || echo "H J K L"); workspaces $(wm_label "$WM_MOD")1–9. Zed switches now if it has the theme; a new one installs next time Zed opens. Type keys for the full list.${C_OFF}"
+echo "  ${C_DIM}Windows: $(wm_label "$WM_MOD") + $([[ "$WM_KEYS" == arrows ]] && echo "arrows" || echo "H J K L"), workspaces $(wm_label "$WM_MOD")1–9 (AeroSpace).${C_OFF}"
+echo "  ${C_DIM}Zed switches now if it has the theme; a new one installs next time Zed opens.${C_OFF}"
+echo "  ${C_DIM}Type ${C_OFF}keys${C_DIM} for the full list.${C_OFF}"
 echo
