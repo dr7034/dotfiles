@@ -1,11 +1,11 @@
-# core: shell, multiplexer, git and the everyday CLI. Works with Homebrew on macOS and Linux.
+# core: shell, multiplexer, git, editor and the everyday CLI.
 brew "zsh"
 brew "antidote"            # zsh plugins (list: ~/.zsh_plugins.txt)
 brew "tmux"
 brew "fzf"
 brew "zoxide"
 brew "atuin"               # history search; sync stays off unless you set it up
-brew "mise"                # language runtimes per project (node, python, go, ...)
+brew "mise"                # language runtimes: Node by default (~/.config/mise/config.toml), more per project
 
 brew "git"
 brew "gh"
@@ -15,3 +15,5 @@ brew "fd"
 brew "bat"
 brew "eza"
 brew "jq"
+
+cask "zed"                 # editor; `zed .` opens a folder, and it is $EDITOR

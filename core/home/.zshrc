@@ -1,11 +1,13 @@
-# zsh: the core. Fast, plugin-light, works on macOS and Linux.
+# zsh: the core. Fast and plugin-light.
 # Category files in ~/.config/zsh/*.zsh add to it (agents, terminal, ...).
 # Measure startup: for i in {1..5}; do /usr/bin/time zsh -i -c exit; done
 
 # ── Path and basics ───────────────────────────────────────────────────
 typeset -U path fpath
 path=("$HOME/.local/bin" $path)
-export EDITOR="${EDITOR:-vim}" LANG="${LANG:-en_GB.UTF-8}"
+# Zed for editing (git commits, ⌃X⌃E, role new); --wait returns when you close the tab.
+if [[ -z "$EDITOR" ]]; then (( $+commands[zed] )) && export EDITOR="zed --wait" || export EDITOR=vim; fi
+export VISUAL="$EDITOR" LANG="${LANG:-en_GB.UTF-8}"
 
 # ── History ───────────────────────────────────────────────────────────
 HISTFILE="$HOME/.zsh_history" HISTSIZE=100000 SAVEHIST=100000

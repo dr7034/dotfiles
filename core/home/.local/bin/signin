@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Signs you in to each tool on this Mac that needs it, skipping any already signed in.
+# Run by ./install at the end; run it again any time:  signin
+set -uo pipefail
+have() { command -v "$1" >/dev/null; }
+ask() { [[ -t 0 ]] || return 1; read -rp "  $1 [Y/n] " a; [[ ! "$a" =~ ^[Nn] ]]; }
+ok() { echo "  ✓ $1"; }
+
+echo "→ sign-ins"
+if have gh; then
+  if gh auth status >/dev/null 2>&1; then ok "GitHub"
+  elif ask "Sign in to GitHub?"; then gh auth login --web --git-protocol https; fi
+  # git push/pull over HTTPS uses your gh login, so no passwords or tokens to manage.
+  gh auth status >/dev/null 2>&1 && gh auth setup-git && ok "git uses your GitHub login"
+fi
+if [[ -z "$(git config user.email || true)" ]]; then
+  echo "  ! git has no name/email: add them to ~/.gitconfig.local"
+fi
+if have claude; then
+  if claude auth status --json 2>/dev/null | grep -q '"loggedIn": *true'; then ok "Claude Code"
+  elif ask "Sign in to Claude Code?"; then claude auth login; fi
+fi
+if have cursor-agent; then
+  if ! cursor-agent status 2>&1 | grep -qi 'not logged in'; then ok "Cursor"
+  elif ask "Sign in to Cursor?"; then cursor-agent login; fi
+fi
+if have codex; then
+  if codex login status >/dev/null 2>&1; then ok "Codex"
+  elif ask "Sign in to Codex?"; then codex login; fi
+fi
+if [[ "$(uname)" == Darwin ]]; then
+  echo "  Still needed once, in System Settings → Privacy & Security → Accessibility:"
+  echo "    Ghostty (for the ⌥Space drop-down) and AeroSpace (to tile windows)."
+fi

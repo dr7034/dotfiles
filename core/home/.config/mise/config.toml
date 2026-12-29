@@ -1,0 +1,4 @@
+# Global runtimes, available everywhere. A project's own mise.toml or .nvmrc wins inside it.
+# Add more with:  mise use -g python@latest   (that edits this file, which is in the dotfiles)
+[tools]
+node = "lts"

@@ -6,31 +6,31 @@
 #   ./install core agents         just these
 #   ./install --link-only [...]   link files only: no Homebrew, no setup steps
 #
+# macOS only. On a brand-new Mac, use ./bootstrap (it installs Homebrew and git first).
 # Categories (each is a folder: home/ is linked into ~, link.sh run, Brewfile installed,
-# setup.sh run):
-#   core      zsh, Spaceship prompt, tmux, git, CLI tools          macOS + Linux
-#   agents    Herdr, agent tools, shared roles and scope guardrails macOS + Linux
-#   terminal  Ghostty with the ⌥Space drop-down, font              macOS
-#   apps      Raycast, OrbStack, AeroSpace                          macOS
-#   macos     system settings (key repeat, Finder, Dock)           macOS
+# setup.sh run), then signs you in to the tools that need it:
+#   core      zsh, Spaceship prompt, tmux, git, Zed, CLI tools, Node via mise
+#   agents    Herdr, agent tools, shared roles and scope guardrails
+#   terminal  Ghostty with the ⌥Space drop-down, font
+#   apps      Raycast, OrbStack, AeroSpace
+#   macos     system settings (key repeat, Finder, Dock)
+# Written for the bash 3.2 that macOS ships, since it runs before Homebrew's bash exists.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ALL=(core agents terminal apps macos)
-MAC_ONLY=" terminal apps macos "
 LINK_ONLY=""; CHOSEN=()
-for a in "$@"; do case "$a" in --link-only) LINK_ONLY=1;; -h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; *) CHOSEN+=("$a");; esac; done
-IS_MAC=""; [[ "$(uname)" == Darwin ]] && IS_MAC=1
-
-applicable() { [[ -n "$IS_MAC" || "$MAC_ONLY" != *" $1 "* ]]; }
+for a in "$@"; do case "$a" in --link-only) LINK_ONLY=1;; -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; *) CHOSEN+=("$a");; esac; done
+# DOTFILES_ANY_OS=1 is only for testing the linking on another system.
+[[ "$(uname)" == Darwin || -n "${DOTFILES_ANY_OS:-}" ]] || { echo "These dotfiles are for macOS." >&2; exit 1; }
 
 if (( ${#CHOSEN[@]} == 0 )); then
   for c in "${ALL[@]}"; do
-    applicable "$c" || continue
     if [[ -t 0 ]]; then read -rp "Install $c? [Y/n] " ans; [[ "$ans" =~ ^[Nn] ]] && continue; fi
     CHOSEN+=("$c")
   done
 fi
+(( ${#CHOSEN[@]} )) || { echo "Nothing chosen."; exit 0; }
 for c in "${CHOSEN[@]}"; do [[ -d "$REPO/$c" ]] || { echo "unknown category: $c (choose from: ${ALL[*]})"; exit 2; }; done
 
 link() {   # $1: category, $2: path relative to its home/
@@ -54,8 +54,20 @@ keep_git_identity() {
   echo "  kept your git name and email in ~/.gitconfig.local"
 }
 
+brew_env() {
+  if [[ -x /opt/homebrew/bin/brew ]]; then eval "$(/opt/homebrew/bin/brew shellenv)"
+  elif [[ -x /usr/local/bin/brew ]]; then eval "$(/usr/local/bin/brew shellenv)"; fi
+}
+if [[ -z "$LINK_ONLY" ]]; then
+  brew_env
+  if ! command -v brew >/dev/null; then
+    echo "→ installing Homebrew (asks for your password; also installs Apple's Command Line Tools)"
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    brew_env
+  fi
+fi
+
 for c in "${CHOSEN[@]}"; do
-  if ! applicable "$c"; then echo "→ $c: macOS only, skipped"; continue; fi
   echo "→ $c"
   [[ "$c" == core ]] && keep_git_identity
   if [[ -d "$REPO/$c/home" ]]; then
@@ -69,20 +81,11 @@ for c in "${CHOSEN[@]}"; do
   if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh"; fi
   [[ -n "$LINK_ONLY" ]] && continue
 
-  if [[ -f "$REPO/$c/Brewfile" ]]; then
-    if command -v brew >/dev/null; then
-      brew bundle --file="$REPO/$c/Brewfile"
-    else
-      echo "  ! Homebrew not found (https://brew.sh). Install these yourself, or install Homebrew and re-run:"
-      grep -E '^(brew|cask) ' "$REPO/$c/Brewfile" | sed 's/^/    /'
-    fi
-  fi
-  if [[ "$c" == core && ! -d "$HOME/.antidote" ]] && ! command -v brew >/dev/null; then
-    git clone --depth 1 https://github.com/mattmc3/antidote "$HOME/.antidote" && echo "  installed antidote in ~/.antidote"
-  fi
+  if [[ -f "$REPO/$c/Brewfile" ]]; then brew bundle --file="$REPO/$c/Brewfile"; fi
   if [[ -x "$REPO/$c/setup.sh" ]]; then "$REPO/$c/setup.sh"; fi
   if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh"; fi   # again: tools may be new
 done
 
+if [[ -z "$LINK_ONLY" && -t 0 ]]; then "$HOME/.local/bin/signin" || true; fi
 [[ "$SHELL" == */zsh ]] || echo "Your login shell isn't zsh: run  chsh -s \"\$(command -v zsh)\""
-echo "Done. Open a new terminal."
+echo "Done. Open a new terminal. To check or redo sign-ins later: signin"

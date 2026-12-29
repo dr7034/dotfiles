@@ -1,0 +1,32 @@
+#!/bin/bash
+# New Mac, nothing installed yet:
+#   curl -fsSL https://raw.githubusercontent.com/dr7034/dotfiles/master/bootstrap | bash
+# Installs Homebrew (which installs Apple's Command Line Tools, including git), clones
+# the dotfiles to ~/.dotfiles (or DOTFILES_DIR), then runs ./install. Safe to re-run.
+set -eu
+REPO_URL="${DOTFILES_REPO:-https://github.com/dr7034/dotfiles}"
+REF="${DOTFILES_REF:-master}"
+DIR="${DOTFILES_DIR:-$HOME/.dotfiles}"
+
+[ "$(uname)" = Darwin ] || { echo "These dotfiles are for macOS." >&2; exit 1; }
+# Run from a pipe, so prompts (your password, install choices) read the keyboard instead.
+if (exec </dev/tty) 2>/dev/null; then exec </dev/tty; fi
+
+brew_env() {
+  if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)"
+  elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
+}
+brew_env
+if ! command -v brew >/dev/null; then
+  echo "→ installing Homebrew (asks for your password; also installs Apple's Command Line Tools)"
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  brew_env
+fi
+command -v git >/dev/null || { echo "git still missing: run  xcode-select --install  then re-run." >&2; exit 1; }
+
+if [ -d "$DIR/.git" ]; then
+  echo "→ updating $DIR"; git -C "$DIR" pull --ff-only
+else
+  echo "→ cloning dotfiles to $DIR"; git clone --branch "$REF" "$REPO_URL" "$DIR"
+fi
+exec "$DIR/install" "$@"

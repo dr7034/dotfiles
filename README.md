@@ -1,24 +1,43 @@
 # dotfiles
 
-Sets up a Mac, or the core of a Linux machine, ready to develop with a team of agents.
-Pick the categories you want; each is independent.
+Sets up a Mac, ready to develop with a team of agents. macOS only.
+
+**New Mac, nothing installed:** open Terminal and run
 
 ```
-git clone <this repo> ~/dotfiles && cd ~/dotfiles
+curl -fsSL https://raw.githubusercontent.com/dr7034/dotfiles/master/bootstrap | bash
+```
+
+It installs Homebrew (which installs Apple's Command Line Tools, so git), clones this repo
+to `~/.dotfiles`, and runs the installer. Until this branch is merged into master, use:
+
+```
+curl -fsSL https://raw.githubusercontent.com/dr7034/dotfiles/claude/sharp-cori-9iezbl/bootstrap | DOTFILES_REF=claude/sharp-cori-9iezbl bash
+```
+
+**Already have the repo:**
+
+```
 ./install                 # asks which categories
 ./install core agents     # or name them
 ```
 
+The installer installs Homebrew if it's missing, then each category, then runs `signin`:
+it signs you in to GitHub (and sets git to use that login, so pushes don't ask for a
+password), Claude Code, Cursor and Codex, skipping any already signed in, and reminds you
+of the one macOS permission to grant (Accessibility, for Ghostty and AeroSpace). Run
+`signin` again any time.
+
 Anything the installer would replace is moved aside to `<file>.backup-<timestamp>`.
 Re-running it is safe. `--link-only` links files without installing anything.
 
-| Category | What you get | Where |
-|---|---|---|
-| **core** | zsh, Spaceship prompt, tmux, git, CLI tools | macOS + Linux |
-| **agents** | Herdr workspace, agent tools, shared roles, scope guardrails, `today` | macOS + Linux |
-| **terminal** | Ghostty, with a drop-down terminal on ⌥Space | macOS |
-| **apps** | Raycast, OrbStack, AeroSpace | macOS |
-| **macos** | System settings: key repeat, Finder, Dock, screenshots | macOS |
+| Category | What you get |
+|---|---|
+| **core** | zsh, Spaceship prompt, tmux, git, Zed, CLI tools, Node |
+| **agents** | Herdr workspace, agent tools, shared roles, scope guardrails, `today` |
+| **terminal** | Ghostty, with a drop-down terminal on ⌥Space |
+| **apps** | Raycast, OrbStack, AeroSpace |
+| **macos** | System settings: key repeat, Finder, Dock, screenshots |
 
 Each category is a folder: `home/` is linked into `~`, its `Brewfile` is installed with
 Homebrew, and `setup.sh` runs if there is one. To add something, put it in the right
@@ -36,7 +55,10 @@ folder; the installer picks it up. Run `keys` in a terminal for every shortcut.
   holds up typing.
 - **History and navigation:** atuin (⌃R searches all history), fzf (⌃T files, ⌥C folders),
   zoxide (⌃G jumps to a project). ↑↓ search history by what you've typed.
-- **mise** installs each project's runtimes (Node, Python, Go, …).
+- **mise** installs runtimes: Node LTS everywhere by default (`~/.config/mise/config.toml`;
+  add more with `mise use -g python@latest`), and whatever each project pins.
+- **Zed** is the editor and `$EDITOR`, so git commit messages, ⌃X⌃E and `role new` open
+  in it. `zed .` opens a project.
 - **tmux:** ⌥-arrows move between panes, ⌥1–9 switch windows; prefix **a** opens your agent,
   prefix **f** a project picker.
 - **git:** modern defaults and delta for diffs. Your name and email go in
@@ -179,8 +201,11 @@ Keychain or your tools' own sign-in, never here.
 
 ## Not yet tested on a Mac
 
-Tested on Linux: the installer, zsh with all plugins and the prompt, tmux, git, `scope`
-and both hooks. Written from each tool's own docs and source but not yet run on a Mac:
+Tested here, not on a Mac: the installer, `bootstrap`, `signin`, `role`, `scope`, `today`
+and both hooks, all under bash 3.2.57 (the version macOS ships, so they run before
+Homebrew's bash exists), with stand-ins for macOS and Homebrew; zsh with all plugins and
+the prompt; tmux; git. `signin`'s Cursor check looks for "Not logged in" in
+`cursor-agent status`, taken from a report of its output, not seen directly. Written from each tool's own docs and source but not yet run on a Mac:
 Ghostty, AeroSpace, the macOS settings, Homebrew installs, and Herdr with real agents.
 The Codex and Gemini role files are generated to each tool's format as defined in its
 source code, and checked against it here, but neither tool has loaded them yet.
