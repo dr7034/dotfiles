@@ -19,16 +19,27 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ALL=(core agents terminal apps macos)
+source "$REPO/core/home/.local/lib/dotfiles/ui.sh"
+about() { case "$1" in
+  core) echo "zsh, Spaceship prompt, tmux, git, Zed, Node";;
+  agents) echo "Herdr, Claude Code, Cursor, roles, scope guardrails";;
+  terminal) echo "Ghostty with the ⌥Space drop-down";;
+  apps) echo "Raycast, OrbStack, AeroSpace";;
+  macos) echo "key repeat, Finder, Dock, screenshots";;
+esac; }
 LINK_ONLY=""; CHOSEN=()
 for a in "$@"; do case "$a" in --link-only) LINK_ONLY=1;; -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0;; *) CHOSEN+=("$a");; esac; done
 # DOTFILES_ANY_OS=1 is only for testing the linking on another system.
 [[ "$(uname)" == Darwin || -n "${DOTFILES_ANY_OS:-}" ]] || { echo "These dotfiles are for macOS." >&2; exit 1; }
 
+[[ -n "$LINK_ONLY" ]] || ui_banner "setting up your Mac for a team of agents"
 if (( ${#CHOSEN[@]} == 0 )); then
+  [[ -t 0 ]] && ui_section "What to set up"
   for c in "${ALL[@]}"; do
-    if [[ -t 0 ]]; then read -rp "Install $c? [Y/n] " ans; [[ "$ans" =~ ^[Nn] ]] && continue; fi
+    if [[ -t 0 ]]; then ui_yes "${C_BOLD}$c${C_OFF}  ${C_DIM}$(about "$c")${C_OFF}" || continue; fi
     CHOSEN+=("$c")
   done
+  [[ -t 0 ]] && ui_end
 fi
 (( ${#CHOSEN[@]} )) || { echo "Nothing chosen."; exit 0; }
 for c in "${CHOSEN[@]}"; do [[ -d "$REPO/$c" ]] || { echo "unknown category: $c (choose from: ${ALL[*]})"; exit 2; }; done
@@ -37,9 +48,9 @@ link() {   # $1: category, $2: path relative to its home/
   local src="$REPO/$1/home/$2" dst="$HOME/$2"
   mkdir -p "$(dirname "$dst")"
   if [[ -L "$dst" && "$(readlink "$dst")" == "$src" ]]; then return; fi
-  if [[ -e "$dst" || -L "$dst" ]]; then mv "$dst" "$dst.backup-$STAMP"; echo "  backed up ~/$2"; fi
+  if [[ -e "$dst" || -L "$dst" ]]; then mv "$dst" "$dst.backup-$STAMP"; ui_warn "moved your old ~/$2 to ~/$2.backup-$STAMP"; fi
   ln -s "$src" "$dst"
-  echo "  linked ~/$2"
+  LINKED=$((LINKED+1))
 }
 
 # Carry an existing git identity over before ~/.gitconfig is replaced.
@@ -61,20 +72,22 @@ brew_env() {
 if [[ -z "$LINK_ONLY" ]]; then
   # Ask for your password once, up front, and keep it fresh, so the rest runs unattended.
   if [[ -t 0 ]] && ! sudo -n true 2>/dev/null; then
-    echo "→ your password, once: Homebrew and some apps need it"
-    sudo -v
+    ui_section "Your password, once"; ui_dim "Homebrew and some apps need it; after this, nothing waits on you until sign-in."
+    sudo -v; ui_end
     ( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) 2>/dev/null &
   fi
   brew_env
   if ! command -v brew >/dev/null; then
-    echo "→ installing Homebrew (asks for your password; also installs Apple's Command Line Tools)"
+    ui_section "Homebrew"; ui_dim "Installing it, with Apple's Command Line Tools (includes git). Takes a few minutes."
     /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     brew_env
   fi
 fi
 
+N=0; TOTAL=${#CHOSEN[@]}; START=$(date +%s)
 for c in "${CHOSEN[@]}"; do
-  echo "→ $c"
+  N=$((N+1)); LINKED=0
+  ui_step "$N" "$TOTAL" "$c" "$(about "$c")"
   [[ "$c" == core ]] && keep_git_identity
   if [[ -d "$REPO/$c/home" ]]; then
     while IFS= read -r -d '' f; do link "$c" "${f#"$REPO/$c/home/"}"; done \
@@ -82,17 +95,27 @@ for c in "${CHOSEN[@]}"; do
   fi
   if [[ "$c" == core && ! -f "$HOME/.gitconfig.local" ]]; then
     printf '# Private git settings, kept out of the dotfiles repo.\n[user]\n\tname =\n\temail =\n' > "$HOME/.gitconfig.local"
-    echo "  created ~/.gitconfig.local (add your name and email)"
+    ui_ok "created ~/.gitconfig.local for your name and email"
   fi
-  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh"; fi
-  [[ -n "$LINK_ONLY" ]] && continue
+  (( LINKED == 1 )) && ui_ok "linked 1 file"; (( LINKED > 1 )) && ui_ok "linked $LINKED files"
+  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh" | ui_indent || ui_warn "linking agent tools failed (see above)"; fi
+  [[ -n "$LINK_ONLY" ]] && { ui_step_done; continue; }
 
-  if [[ -f "$REPO/$c/Brewfile" ]]; then brew bundle --file="$REPO/$c/Brewfile"; fi
-  if [[ -x "$REPO/$c/setup.sh" ]]; then "$REPO/$c/setup.sh"; fi
-  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh"; fi   # again: tools may be new
+  if [[ -f "$REPO/$c/Brewfile" ]]; then
+    ui_line "${C_DIM}installing:${C_OFF} $(grep -E '^(brew|cask) ' "$REPO/$c/Brewfile" | awk '{gsub(/"/,"",$2); n=split($2,a,"/"); printf "%s ", a[n]}')"
+    if ! brew bundle --file="$REPO/$c/Brewfile" 2>&1 | { grep -vE '^Using ' || true; } | ui_indent; then
+      ui_warn "some packages didn't install; the report at the end lists them"
+    fi
+  fi
+  if [[ -x "$REPO/$c/setup.sh" ]]; then "$REPO/$c/setup.sh" 2>&1 | ui_indent || ui_warn "a setup step failed (see above)"; fi
+  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh" >/dev/null; fi   # again: tools may be new
+  ui_step_done
 done
 
 if [[ -z "$LINK_ONLY" && -t 0 ]]; then "$HOME/.local/bin/signin" || true; fi
 if [[ -z "$LINK_ONLY" ]]; then echo; "$HOME/.local/bin/doctor" || true; fi
 [[ "$SHELL" == */zsh ]] || echo "Your login shell isn't zsh: run  chsh -s \"\$(command -v zsh)\""
-echo "Done. Open a new terminal. Later: doctor (what's set up), signin (sign-ins)"
+echo
+echo "  ${C_GREEN}${C_BOLD}Done${C_OFF} ${C_DIM}in $(( ($(date +%s) - START) / 60 )) min. Open a new terminal to start.${C_OFF}"
+echo "  ${C_DIM}Any time:${C_OFF} doctor ${C_DIM}(what's set up)${C_OFF} · signin ${C_DIM}(connect tools)${C_OFF} · keys ${C_DIM}(shortcuts)${C_OFF}"
+echo

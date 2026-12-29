@@ -1,34 +1,138 @@
 #!/usr/bin/env bash
-# Signs you in to each tool on this Mac that needs it, skipping any already signed in.
+# Connect your tools: git identity, GitHub, and each agent tool on this Mac.
+# For each one: sign in with the browser, paste an API key, or skip. Anything already
+# connected is skipped. Keys go in the macOS Keychain, never in a file.
 # Run by ./install at the end; run it again any time:  signin
 set -uo pipefail
+source "$HOME/.local/lib/dotfiles/ui.sh"
 have() { command -v "$1" >/dev/null; }
-ask() { [[ -t 0 ]] || return 1; read -rp "  $1 [Y/n] " a; [[ ! "$a" =~ ^[Nn] ]]; }
-ok() { echo "  ✓ $1"; }
+KEYS_LIST="$HOME/.config/dotfiles/keys"     # names only, so the shell knows what to load
 
-echo "→ sign-ins"
+[[ -t 0 ]] || { echo "signin needs a terminal: run  signin  in a new terminal window."; exit 0; }
+
+# Store an environment-variable key in the Keychain; ~/.config/zsh/keys.zsh exports it.
+keychain_put() {   # $1 name, $2 value
+  if ! have security; then ui_err "no macOS Keychain here; not saved"; return 1; fi
+  security add-generic-password -U -a "${USER:-$(id -un)}" -s "dotfiles.$1" -w "$2" >/dev/null 2>&1 \
+    || { ui_err "couldn't save to the Keychain"; return 1; }
+  mkdir -p "$(dirname "$KEYS_LIST")"; touch "$KEYS_LIST"
+  grep -qx "$1" "$KEYS_LIST" || echo "$1" >> "$KEYS_LIST"
+  ui_ok "saved in your Keychain as dotfiles.$1; new terminals get \$$1"
+}
+keychain_has() { have security && security find-generic-password -a "${USER:-$(id -un)}" -s "dotfiles.$1" >/dev/null 2>&1; }
+paste_key() {      # $1 var to fill, $2 what, $3 where to get one
+  ui_dim "Get one at $3"
+  ui_secret "$1" "Paste your $2"
+  eval "[[ -n \"\${$1}\" ]]" || { ui_warn "nothing pasted; skipped"; return 1; }
+}
+
+ui_banner "connect your tools"
+ui_line "For each tool: ${C_SKY}1${C_OFF} browser sign-in, ${C_SKY}2${C_OFF} paste a key, ${C_SKY}s${C_OFF} skip. Enter picks the first."
+
+# ── git identity ───────────────────────────────────────────────────────────────
+ui_section "Git identity"
+name="$(git config user.name || true)"; email="$(git config user.email || true)"
+if [[ -n "$name" && -n "$email" ]]; then ui_ok "$name <$email>"
+else
+  ui_ask name "Your name for commits" "$name"
+  ui_ask email "Your email for commits" "$email"
+  if [[ -n "$name" && -n "$email" ]]; then
+    git config -f "$HOME/.gitconfig.local" user.name "$name"
+    git config -f "$HOME/.gitconfig.local" user.email "$email"
+    ui_ok "saved in ~/.gitconfig.local (kept out of the dotfiles repo)"
+  else ui_warn "skipped; add them to ~/.gitconfig.local later"; fi
+fi
+ui_end
+
+# ── GitHub ─────────────────────────────────────────────────────────────────────
 if have gh; then
-  if gh auth status >/dev/null 2>&1; then ok "GitHub"
-  elif ask "Sign in to GitHub?"; then gh auth login --web --git-protocol https; fi
-  # git push/pull over HTTPS uses your gh login, so no passwords or tokens to manage.
-  gh auth status >/dev/null 2>&1 && gh auth setup-git && ok "git uses your GitHub login"
+  ui_section "GitHub"
+  if gh auth status >/dev/null 2>&1; then ui_ok "connected"
+  else
+    ui_choose how "How do you want to connect?" "1|sign in with the browser  ${C_DIM}(recommended)${C_OFF}" "2|paste a personal access token" "s|skip for now"
+    case "$how" in
+      1) gh auth login --web --git-protocol https --hostname github.com 2>&1 | ui_indent ;;
+      2) if paste_key tok "GitHub token" "github.com/settings/tokens"; then
+           printf '%s\n' "$tok" | gh auth login --with-token --git-protocol https --hostname github.com 2>&1 | ui_indent
+           unset tok
+         fi ;;
+      *) ui_dim "skipped" ;;
+    esac
+    gh auth status >/dev/null 2>&1 && ui_ok "connected" || ui_warn "not connected; run signin again later"
+  fi
+  if gh auth status >/dev/null 2>&1; then gh auth setup-git >/dev/null 2>&1 && ui_ok "git push and pull use this login: no passwords"; fi
+  ui_end
 fi
-if [[ -z "$(git config user.email || true)" ]]; then
-  echo "  ! git has no name/email: add them to ~/.gitconfig.local"
-fi
+
+# ── Claude Code ────────────────────────────────────────────────────────────────
 if have claude; then
-  if claude auth status --json 2>/dev/null | grep -q '"loggedIn": *true'; then ok "Claude Code"
-  elif ask "Sign in to Claude Code?"; then claude auth login; fi
+  ui_section "Claude Code"
+  if claude auth status --json 2>/dev/null | grep -q '"loggedIn": *true' || keychain_has ANTHROPIC_API_KEY; then ui_ok "connected"
+  else
+    ui_choose how "How do you want to connect?" "1|sign in with the browser  ${C_DIM}(uses your Claude subscription)${C_OFF}" "2|paste an API key  ${C_DIM}(billed to your API account)${C_OFF}" "s|skip for now"
+    case "$how" in
+      1) claude auth login ;;
+      2) paste_key k "Anthropic API key" "console.anthropic.com/settings/keys" && keychain_put ANTHROPIC_API_KEY "$k"; unset k ;;
+      *) ui_dim "skipped" ;;
+    esac
+  fi
+  ui_end
 fi
+
+# ── Cursor ─────────────────────────────────────────────────────────────────────
 if have cursor-agent; then
-  if ! cursor-agent status 2>&1 | grep -qi 'not logged in'; then ok "Cursor"
-  elif ask "Sign in to Cursor?"; then cursor-agent login; fi
+  ui_section "Cursor"
+  if keychain_has CURSOR_API_KEY; then ui_ok "API key in your Keychain"
+  else
+    ui_choose how "How do you want to connect?" "1|sign in with the browser  ${C_DIM}(uses your Cursor subscription)${C_OFF}" "2|paste an API key" "s|skip for now"
+    case "$how" in
+      1) cursor-agent login ;;
+      2) paste_key k "Cursor API key" "cursor.com/dashboard → Integrations → User API Keys" && keychain_put CURSOR_API_KEY "$k"; unset k ;;
+      *) ui_dim "skipped" ;;
+    esac
+  fi
+  ui_end
 fi
+
+# ── Codex ──────────────────────────────────────────────────────────────────────
 if have codex; then
-  if codex login status >/dev/null 2>&1; then ok "Codex"
-  elif ask "Sign in to Codex?"; then codex login; fi
+  ui_section "Codex"
+  if codex login status >/dev/null 2>&1; then ui_ok "connected"
+  else
+    ui_choose how "How do you want to connect?" "1|sign in with the browser  ${C_DIM}(uses your ChatGPT plan)${C_OFF}" "2|paste an OpenAI API key" "s|skip for now"
+    case "$how" in
+      1) codex login ;;
+      2) if paste_key k "OpenAI API key" "platform.openai.com/api-keys"; then
+           printf '%s\n' "$k" | codex login --with-api-key 2>&1 | ui_indent; unset k
+         fi ;;
+      *) ui_dim "skipped" ;;
+    esac
+    codex login status >/dev/null 2>&1 && ui_ok "connected"
+  fi
+  ui_end
 fi
+
+# ── Gemini ─────────────────────────────────────────────────────────────────────
+if have gemini; then
+  ui_section "Gemini CLI"
+  if keychain_has GEMINI_API_KEY; then ui_ok "API key in your Keychain"
+  else
+    ui_choose how "How do you want to connect?" "2|paste an API key" "s|skip  ${C_DIM}(or sign in with Google the first time you run gemini)${C_OFF}"
+    [[ "$how" == 2 ]] && { paste_key k "Gemini API key" "aistudio.google.com/apikey" && keychain_put GEMINI_API_KEY "$k"; unset k; }
+  fi
+  ui_end
+fi
+
+# ── macOS permission ───────────────────────────────────────────────────────────
 if [[ "$(uname)" == Darwin ]]; then
-  echo "  Still needed once, in System Settings → Privacy & Security → Accessibility:"
-  echo "    Ghostty (for the ⌥Space drop-down) and AeroSpace (to tile windows)."
+  ui_section "One macOS permission"
+  ui_line "Ghostty's ⌥Space drop-down and AeroSpace's tiling need Accessibility access."
+  if ui_yes "Open that settings page now?"; then
+    open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" 2>/dev/null \
+      && ui_dim "Switch on Ghostty and AeroSpace there." || ui_dim "Open System Settings → Privacy & Security → Accessibility."
+  fi
+  ui_end
 fi
+echo
+echo "  ${C_GREEN}${C_BOLD}All set.${C_OFF} ${C_DIM}Run ${C_OFF}signin${C_DIM} again any time; ${C_OFF}doctor${C_DIM} shows what's set up.${C_OFF}"
+echo

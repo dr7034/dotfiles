@@ -47,9 +47,9 @@ put_link() {   # $1 target, $2 link: replace an old link; back up a real file
   mkdir -p "$(dirname "$2")"
   [[ -L "$2" && "$(readlink "$2")" == "$1" ]] && return
   if [[ -e "$2" || -L "$2" ]]; then
-    if [[ -L "$2" ]]; then rm "$2"; else mv "$2" "$2.backup-$(date +%Y%m%d-%H%M%S)"; echo "  backed up $2"; fi
+    if [[ -L "$2" ]]; then rm "$2"; else mv "$2" "$2.backup-$(date +%Y%m%d-%H%M%S)"; echo "  backed up ${2/#$HOME/~}"; fi
   fi
-  ln -s "$1" "$2"; echo "  linked $2"
+  ln -s "$1" "$2"; echo "  linked ${2/#$HOME/~}"
 }
 toml_str() { sed 's/\\/\\\\/g; s/"""/\\"""/g'; }
 json_str() { awk 'BEGIN{printf "\""} {gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); printf "%s", $0} END{printf "\""}'; }

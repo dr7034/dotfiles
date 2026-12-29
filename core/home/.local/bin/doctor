@@ -8,17 +8,28 @@ STRICT=""; [[ "${1:-}" == --strict ]] && STRICT=1
 REPO="$(cd "$(dirname "$(readlink "$HOME/.zshrc" 2>/dev/null || echo "$HOME/.dotfiles/core/home/.zshrc")")/../.." 2>/dev/null && pwd)"
 FAIL=0
 PATH="$HOME/.local/bin:$PATH"
-ok()   { echo "- ✅ $*"; }
-bad()  { echo "- ❌ $*"; FAIL=$((FAIL+1)); }
-note() { echo "- ➖ $*"; }   # not a failure: needs you, or not checkable unattended
+# In a terminal: the same styling as the installer. Otherwise (CI, a file): Markdown.
+if [[ -t 1 && -f "$HOME/.local/lib/dotfiles/ui.sh" ]]; then
+  source "$HOME/.local/lib/dotfiles/ui.sh"; TTY=1
+  ok()   { ui_ok "$*"; }
+  bad()  { ui_err "$*"; FAIL=$((FAIL+1)); }
+  note() { ui_dim "– $*"; }
+  hdr()  { [[ -n "${OPEN:-}" ]] && ui_end; ui_section "$1"; OPEN=1; }
+else
+  TTY=""
+  ok()   { echo "- ✅ $*"; }
+  bad()  { echo "- ❌ $*"; FAIL=$((FAIL+1)); }
+  note() { echo "- ➖ $*"; }   # not a failure: needs you, or not checkable unattended
+  hdr()  { hdr "$1"; }
+fi
 have() { command -v "$1" >/dev/null; }
 ver()  { "$@" 2>/dev/null | head -1; }
 
-echo "# doctor: $(scutil --get ComputerName 2>/dev/null || hostname)"
-echo
+if [[ -n "$TTY" ]]; then echo; echo "  ${C_MAUVE}◆${C_OFF} ${C_BOLD}${C_TEXT}doctor${C_OFF}  ${C_DIM}$(scutil --get ComputerName 2>/dev/null || hostname)${C_OFF}"; echo -n "  ${C_DIM}"; else echo "# doctor: $(scutil --get ComputerName 2>/dev/null || hostname)"; echo; fi
 echo "macOS $(sw_vers -productVersion 2>/dev/null || uname -r) on $(uname -m) · dotfiles at ${REPO:-?} ($(git -C "${REPO:-.}" rev-parse --short HEAD 2>/dev/null || echo '?'))"
+[[ -n "$TTY" ]] && printf "%s" "$C_OFF"
 
-echo; echo "## Homebrew packages"
+hdr "Homebrew packages"
 if have brew; then
   ok "Homebrew $(brew --version | head -1 | awk '{print $2}') at $(brew --prefix)"
   formulae=" $(brew list --formula -1 2>/dev/null | tr '\n' ' ') "
@@ -40,7 +51,7 @@ else
   bad "Homebrew not installed (run ./install)"
 fi
 
-echo; echo "## Linked files"
+hdr "Linked files"
 linked=0; wrong=""
 for d in "$REPO"/*/home; do
   [[ -d "$d" ]] || continue
@@ -52,7 +63,7 @@ done
 ok "$linked files linked from the dotfiles"
 [[ -n "$wrong" ]] && bad "not linked (category not installed, or replaced):$wrong"
 
-echo; echo "## Shell"
+hdr "Shell"
 if have zsh; then
   login="$(dscl . -read "/Users/${USER:-$(id -un)}" UserShell 2>/dev/null | awk '{print $2}')"; login="${login:-$SHELL}"
   [[ "$login" == */zsh ]] && ok "login shell is zsh ($login)" || bad "login shell is $login: run chsh -s \"\$(command -v zsh)\""
@@ -78,13 +89,13 @@ if have mise; then
   [[ -n "$n" ]] && ok "Node $n (mise)" || bad "no Node from mise: run mise install"
 fi
 
-echo; echo "## Editor and git"
+hdr "Editor and git"
 have zed && ok "Zed (EDITOR is ${EDITOR:-unset in this shell; zsh sets it})" || bad "zed command missing"
 name="$(git config user.name)"; email="$(git config user.email)"
 [[ -n "$name" && -n "$email" ]] && ok "git identity set" || note "git name/email not set: add them to ~/.gitconfig.local"
 [[ "$(git config pull.rebase)" == true ]] && ok "git pulls with rebase" || bad "git pull.rebase not set"
 
-echo; echo "## Apps"
+hdr "Apps"
 app() { [[ -d "/Applications/$1.app" ]]; }
 if app Ghostty; then
   g=/Applications/Ghostty.app/Contents/MacOS/ghostty
@@ -94,7 +105,7 @@ else bad "Ghostty not in /Applications"; fi
 for a in Zed Raycast OrbStack AeroSpace; do app "$a" && ok "$a" || bad "$a not in /Applications"; done
 note "Ghostty's ⌥Space and AeroSpace need Accessibility permission (System Settings → Privacy & Security); not checkable here"
 
-echo; echo "## Agents"
+hdr "Agents"
 have herdr && ok "Herdr $(ver herdr --version | awk '{print $NF}')" || bad "herdr missing"
 for t in claude cursor-agent codex; do have "$t" && ok "$t installed" || bad "$t missing"; done
 skill="$(find "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills" -maxdepth 2 -name SKILL.md -path '*herdr*' 2>/dev/null | sed "s|$HOME|~|" | tr '\n' ' ')"
@@ -113,13 +124,13 @@ fi
 [[ -d "$HOME/.codex/agents/dotfiles" ]] && ok "Codex roles: $(ls "$HOME/.codex/agents/dotfiles" | wc -l | tr -d ' ')"
 if have role; then r="$(role check 2>&1 | grep -c '✘')"; [[ "$r" == 0 ]] && ok "all roles meet the spec ($(role list | tail -n +2 | wc -l | tr -d ' '))" || bad "$r roles fail role check"; fi
 
-echo; echo "## Sign-ins"
+hdr "Sign-ins"
 if have gh; then gh auth status >/dev/null 2>&1 && ok "GitHub" || note "GitHub: not signed in (signin)"; fi
 if have claude; then claude auth status --json 2>/dev/null | grep -q '"loggedIn": *true' && ok "Claude Code" || note "Claude Code: not signed in (signin)"; fi
 if have cursor-agent; then cursor-agent status 2>&1 | grep -qi 'not logged in' && note "Cursor: not signed in (signin)" || ok "Cursor"; fi
 if have codex; then codex login status >/dev/null 2>&1 && ok "Codex" || note "Codex: not signed in (signin)"; fi
 
-echo; echo "## macOS settings"
+hdr "macOS settings"
 chk() { local v; v="$(defaults read "$1" "$2" 2>/dev/null)"; [[ "$v" == "$3" ]] && ok "$4" || bad "$4 (is: ${v:-unset})"; }
 if have defaults; then
   chk NSGlobalDomain KeyRepeat 2 "fast key repeat"
@@ -128,7 +139,13 @@ if have defaults; then
   chk com.apple.finder ShowPathbar 1 "Finder path bar"
 fi
 
-echo
-if (( FAIL )); then echo "**$FAIL problem(s).**"; else echo "**Everything the dotfiles install is in place.**"; fi
+if [[ -n "$TTY" ]]; then
+  ui_end; echo
+  if (( FAIL )); then echo "  ${C_RED}${C_BOLD}$FAIL to fix.${C_OFF} ${C_DIM}Each ✗ above says how.${C_OFF}"; else echo "  ${C_GREEN}${C_BOLD}Everything is in place.${C_OFF}"; fi
+  echo
+else
+  echo
+  if (( FAIL )); then echo "**$FAIL problem(s).**"; else echo "**Everything the dotfiles install is in place.**"; fi
+fi
 [[ -n "$STRICT" ]] && (( FAIL )) && exit 1
 exit 0

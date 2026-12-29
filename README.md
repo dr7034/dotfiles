@@ -22,10 +22,16 @@ curl -fsSL https://raw.githubusercontent.com/dr7034/dotfiles/claude/sharp-cori-9
 ./install core agents     # or name them
 ```
 
-The installer installs Homebrew if it's missing, then each category, then runs `signin`:
-it signs you in to GitHub (and sets git to use that login, so pushes don't ask for a
-password), Claude Code, Cursor and Codex, skipping any already signed in, and reminds you
-of the one macOS permission to grant (Accessibility, for Ghostty and AeroSpace). Run
+The installer is guided: it asks which parts you want, installs Homebrew if it's missing,
+then each part, then **`signin`** walks you through connecting your tools one by one:
+your git name and email, GitHub, Claude Code, Cursor, Codex (and Gemini if installed).
+For each, pick **1** to sign in with the browser, **2** to paste an API key or token
+(hidden as you paste), or **s** to skip; anything already connected is skipped. Pasted
+keys go into the macOS Keychain, never a file: GitHub and Codex store theirs themselves,
+and Claude, Cursor and Gemini keys are exported to new terminals from the Keychain
+(`~/.config/zsh/keys.zsh`). An Anthropic API key is billed to your API account, not your
+Claude subscription, so browser sign-in is the default. It ends by offering to open the
+one macOS permission page you need (Accessibility, for Ghostty and AeroSpace). Run
 `signin` again any time. The installer asks for your password once at the start and
 needs nothing else, then ends with `doctor`: a report of what's set up and what isn't
 (run it any time; `doctor --strict` exits 1 if anything is missing).
