@@ -26,7 +26,13 @@ The installer installs Homebrew if it's missing, then each category, then runs `
 it signs you in to GitHub (and sets git to use that login, so pushes don't ask for a
 password), Claude Code, Cursor and Codex, skipping any already signed in, and reminds you
 of the one macOS permission to grant (Accessibility, for Ghostty and AeroSpace). Run
-`signin` again any time.
+`signin` again any time. The installer asks for your password once at the start and
+needs nothing else, then ends with `doctor`: a report of what's set up and what isn't
+(run it any time; `doctor --strict` exits 1 if anything is missing).
+
+**Tested on a fresh Mac on every push:** `.github/workflows/mac.yml` removes the test
+Mac's preinstalled Homebrew, runs the one-line bootstrap with no keyboard, then `doctor`.
+The result is committed to [`ci/mac-report.md`](ci/mac-report.md).
 
 Anything the installer would replace is moved aside to `<file>.backup-<timestamp>`.
 Re-running it is safe. `--link-only` links files without installing anything.
@@ -73,6 +79,9 @@ Tool-agnostic: roles, prompts and guardrails are plain files any agent can use.
   agent, Codex, Grok and others side by side, shows each as working, blocked or done, and
   keeps them running when you detach (⌃B q).
 - **Shared instructions:** `~/.config/agents/AGENTS.md`, linked into every agent tool.
+  Includes the git rules for every repo: main only changes by pull request from `dev`;
+  work branches from `dev` and goes back by pull request (`dev` is created if missing);
+  pull with rebase before every push; never force-push a shared branch.
 - **Roles:** `~/.config/agents/roles/`, one file each. 20 come as a starter set (below);
   make your own for anything else. The lead uses only the roles a goal needs, and tells you
   which before starting.

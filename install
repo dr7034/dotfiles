@@ -59,6 +59,12 @@ brew_env() {
   elif [[ -x /usr/local/bin/brew ]]; then eval "$(/usr/local/bin/brew shellenv)"; fi
 }
 if [[ -z "$LINK_ONLY" ]]; then
+  # Ask for your password once, up front, and keep it fresh, so the rest runs unattended.
+  if [[ -t 0 ]] && ! sudo -n true 2>/dev/null; then
+    echo "→ your password, once: Homebrew and some apps need it"
+    sudo -v
+    ( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) 2>/dev/null &
+  fi
   brew_env
   if ! command -v brew >/dev/null; then
     echo "→ installing Homebrew (asks for your password; also installs Apple's Command Line Tools)"
@@ -87,5 +93,6 @@ for c in "${CHOSEN[@]}"; do
 done
 
 if [[ -z "$LINK_ONLY" && -t 0 ]]; then "$HOME/.local/bin/signin" || true; fi
+if [[ -z "$LINK_ONLY" ]]; then echo; "$HOME/.local/bin/doctor" || true; fi
 [[ "$SHELL" == */zsh ]] || echo "Your login shell isn't zsh: run  chsh -s \"\$(command -v zsh)\""
-echo "Done. Open a new terminal. To check or redo sign-ins later: signin"
+echo "Done. Open a new terminal. Later: doctor (what's set up), signin (sign-ins)"

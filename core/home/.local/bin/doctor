@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# What's set up on this Mac and what isn't. Read-only: changes nothing.
+#   doctor            report
+#   doctor --strict   also exit 1 if anything the dotfiles install is missing or broken
+# Written for bash 3.2 (macOS's own), so it works before Homebrew's bash exists.
+set -uo pipefail
+STRICT=""; [[ "${1:-}" == --strict ]] && STRICT=1
+REPO="$(cd "$(dirname "$(readlink "$HOME/.zshrc" 2>/dev/null || echo "$HOME/.dotfiles/core/home/.zshrc")")/../.." 2>/dev/null && pwd)"
+FAIL=0
+PATH="$HOME/.local/bin:$PATH"
+ok()   { echo "- ✅ $*"; }
+bad()  { echo "- ❌ $*"; FAIL=$((FAIL+1)); }
+note() { echo "- ➖ $*"; }   # not a failure: needs you, or not checkable unattended
+have() { command -v "$1" >/dev/null; }
+ver()  { "$@" 2>/dev/null | head -1; }
+
+echo "# doctor: $(scutil --get ComputerName 2>/dev/null || hostname)"
+echo
+echo "macOS $(sw_vers -productVersion 2>/dev/null || uname -r) on $(uname -m) · dotfiles at ${REPO:-?} ($(git -C "${REPO:-.}" rev-parse --short HEAD 2>/dev/null || echo '?'))"
+
+echo; echo "## Homebrew packages"
+if have brew; then
+  ok "Homebrew $(brew --version | head -1 | awk '{print $2}') at $(brew --prefix)"
+  formulae=" $(brew list --formula -1 2>/dev/null | tr '\n' ' ') "
+  casks=" $(brew list --cask -1 2>/dev/null | tr '\n' ' ') "
+  for bf in "$REPO"/*/Brewfile; do
+    [[ -f "$bf" ]] || continue
+    cat="$(basename "$(dirname "$bf")")"; line=""; miss=""
+    while read -r kind name _; do
+      name="${name//\"/}"; short="${name##*/}"
+      case "$kind" in
+        brew) [[ "$formulae" == *" $short "* ]] && line="$line $short" || miss="$miss $short" ;;
+        cask) [[ "$casks" == *" $short "* ]] && line="$line $short" || miss="$miss $short" ;;
+      esac
+    done < <(grep -E '^(brew|cask) ' "$bf" | sed 's/[,#].*//')
+    [[ -n "$line" ]] && ok "$cat:$line"
+    [[ -n "$miss" ]] && bad "$cat missing:$miss"
+  done
+else
+  bad "Homebrew not installed (run ./install)"
+fi
+
+echo; echo "## Linked files"
+linked=0; wrong=""
+for d in "$REPO"/*/home; do
+  [[ -d "$d" ]] || continue
+  while IFS= read -r f; do
+    rel="${f#"$d/"}"
+    if [[ -L "$HOME/$rel" && "$(readlink "$HOME/$rel")" == "$f" ]]; then linked=$((linked+1)); else wrong="$wrong ~/$rel"; fi
+  done < <(find "$d" \( -type f -o -type l \) | sort)
+done
+ok "$linked files linked from the dotfiles"
+[[ -n "$wrong" ]] && bad "not linked (category not installed, or replaced):$wrong"
+
+echo; echo "## Shell"
+if have zsh; then
+  login="$(dscl . -read "/Users/${USER:-$(id -un)}" UserShell 2>/dev/null | awk '{print $2}')"; login="${login:-$SHELL}"
+  [[ "$login" == */zsh ]] && ok "login shell is zsh ($login)" || bad "login shell is $login: run chsh -s \"\$(command -v zsh)\""
+  err="$(TODAY_CMD=true zsh -i -c exit 2>&1 >/dev/null)"
+  [[ -z "$err" ]] && ok "zsh starts with no errors" || bad "zsh startup printed: $(echo "$err" | head -3 | tr '\n' ' ')"
+  plugins="$(TODAY_CMD=true zsh -i -c 'print -l ${(k)functions} ${(k)widgets}' 2>/dev/null)"
+  for p in "spaceship:spaceship::prompt" "fzf-tab:fzf-tab-complete" "autosuggestions:autosuggest-accept" "syntax highlighting:_zsh_highlight"; do
+    label="${p%%:*}"; probe="${p#*:}"
+    grep -q -- "$probe" <<<"$plugins" && ok "$label loaded" || bad "$label not loaded"
+  done
+  ms="$( { /usr/bin/time -p env TODAY_CMD=true zsh -i -c exit; } 2>&1 >/dev/null | awk '/^real/{printf "%d", $2*1000}')"
+  [[ -n "$ms" ]] && note "zsh starts in about ${ms} ms"
+  for t in atuin zoxide fzf mise eza bat rg fd delta gh jq tmux; do have "$t" || bad "$t not on PATH"; done
+else
+  bad "zsh missing"
+fi
+if have tmux; then
+  out="$(tmux -L doctor -f "$HOME/.tmux.conf" new-session -d 'sleep 1' 2>&1)"; tmux -L doctor kill-server 2>/dev/null
+  [[ -z "$out" ]] && ok "tmux config loads" || bad "tmux config: $out"
+fi
+if have mise; then
+  n="$(mise exec -- node --version 2>/dev/null)"
+  [[ -n "$n" ]] && ok "Node $n (mise)" || bad "no Node from mise: run mise install"
+fi
+
+echo; echo "## Editor and git"
+have zed && ok "Zed (EDITOR is ${EDITOR:-unset in this shell; zsh sets it})" || bad "zed command missing"
+name="$(git config user.name)"; email="$(git config user.email)"
+[[ -n "$name" && -n "$email" ]] && ok "git identity set" || note "git name/email not set: add them to ~/.gitconfig.local"
+[[ "$(git config pull.rebase)" == true ]] && ok "git pulls with rebase" || bad "git pull.rebase not set"
+
+echo; echo "## Apps"
+app() { [[ -d "/Applications/$1.app" ]]; }
+if app Ghostty; then
+  g=/Applications/Ghostty.app/Contents/MacOS/ghostty
+  out="$("$g" +validate-config --config-file="$HOME/.config/ghostty/config" 2>&1)"
+  [[ $? -eq 0 ]] && ok "Ghostty, config valid" || bad "Ghostty config: $(echo "$out" | head -3 | tr '\n' ' ')"
+else bad "Ghostty not in /Applications"; fi
+for a in Zed Raycast OrbStack AeroSpace; do app "$a" && ok "$a" || bad "$a not in /Applications"; done
+note "Ghostty's ⌥Space and AeroSpace need Accessibility permission (System Settings → Privacy & Security); not checkable here"
+
+echo; echo "## Agents"
+have herdr && ok "Herdr $(ver herdr --version | awk '{print $NF}')" || bad "herdr missing"
+for t in claude cursor-agent codex; do have "$t" && ok "$t installed" || bad "$t missing"; done
+skill="$(find "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills" -maxdepth 2 -name SKILL.md -path '*herdr*' 2>/dev/null | sed "s|$HOME|~|" | tr '\n' ' ')"
+[[ -n "$skill" ]] && ok "Herdr skill: $skill" || bad "Herdr skill not installed (re-run ./install agents)"
+src="$HOME/.config/agents"
+for pair in ".claude/CLAUDE.md:AGENTS.md" ".claude/agents:roles" ".claude/commands:prompts" ".codex/AGENTS.md:AGENTS.md" ".gemini/GEMINI.md:AGENTS.md" ".config/opencode/AGENTS.md:AGENTS.md"; do
+  l="${pair%%:*}"; t="$src/${pair#*:}"
+  [[ -d "$HOME/$(dirname "$l")" ]] || continue   # that tool isn't on this Mac
+  [[ "$(readlink "$HOME/$l")" == "$t" ]] && ok "~/$l → shared ${pair#*:}" || bad "~/$l not linked to the shared ${pair#*:} (run role sync)"
+done
+[[ -d "$HOME/.codex/agents/dotfiles" ]] && ok "Codex roles: $(ls "$HOME/.codex/agents/dotfiles" | wc -l | tr -d ' ')"
+if have role; then r="$(role check 2>&1 | grep -c '✘')"; [[ "$r" == 0 ]] && ok "all roles meet the spec ($(role list | tail -n +2 | wc -l | tr -d ' '))" || bad "$r roles fail role check"; fi
+
+echo; echo "## Sign-ins"
+if have gh; then gh auth status >/dev/null 2>&1 && ok "GitHub" || note "GitHub: not signed in (signin)"; fi
+if have claude; then claude auth status --json 2>/dev/null | grep -q '"loggedIn": *true' && ok "Claude Code" || note "Claude Code: not signed in (signin)"; fi
+if have cursor-agent; then cursor-agent status 2>&1 | grep -qi 'not logged in' && note "Cursor: not signed in (signin)" || ok "Cursor"; fi
+if have codex; then codex login status >/dev/null 2>&1 && ok "Codex" || note "Codex: not signed in (signin)"; fi
+
+echo; echo "## macOS settings"
+chk() { local v; v="$(defaults read "$1" "$2" 2>/dev/null)"; [[ "$v" == "$3" ]] && ok "$4" || bad "$4 (is: ${v:-unset})"; }
+if have defaults; then
+  chk NSGlobalDomain KeyRepeat 2 "fast key repeat"
+  chk NSGlobalDomain ApplePressAndHoldEnabled 0 "key repeat instead of accent menu"
+  chk com.apple.dock autohide 1 "Dock hides"
+  chk com.apple.finder ShowPathbar 1 "Finder path bar"
+fi
+
+echo
+if (( FAIL )); then echo "**$FAIL problem(s).**"; else echo "**Everything the dotfiles install is in place.**"; fi
+[[ -n "$STRICT" ]] && (( FAIL )) && exit 1
+exit 0
