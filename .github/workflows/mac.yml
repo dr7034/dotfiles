@@ -11,7 +11,12 @@ permissions:
   contents: write
 jobs:
   fresh-mac:
-    runs-on: macos-latest
+    # Apple Silicon and Intel, independently: arm64 runners are often queued for capacity.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +52,7 @@ jobs:
         if: always()
         run: |
           {
-            echo "# Fresh Mac test"
+            echo "# Fresh Mac test: ${{ matrix.runner }}"
             echo
             echo "Commit \`${{ github.sha }}\` on \`${{ github.ref_name }}\` · $(sw_vers -productName) $(sw_vers -productVersion) $(uname -m) · runner image ${ImageOS:-?} ${ImageVersion:-?}"
             echo
@@ -71,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-logs
+          name: mac-logs-${{ matrix.runner }}
           path: |
             boot.log
             doctor.md
@@ -81,9 +86,9 @@ jobs:
         if: always()
         working-directory: repo
         run: |
-          mkdir -p ci && cp ../report.md ci/mac-report.md
+          mkdir -p ci && cp ../report.md "ci/mac-report-${{ matrix.runner }}.md"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ci/mac-report.md
-          git commit -m "ci: fresh Mac report for ${GITHUB_SHA::7} [skip ci]" || exit 0
+          git add ci/
+          git commit -m "ci: fresh Mac report (${{ matrix.runner }}) for ${GITHUB_SHA::7} [skip ci]" || exit 0
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

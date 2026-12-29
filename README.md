@@ -32,7 +32,7 @@ needs nothing else, then ends with `doctor`: a report of what's set up and what 
 
 **Tested on a fresh Mac on every push:** `.github/workflows/mac.yml` removes the test
 Mac's preinstalled Homebrew, runs the one-line bootstrap with no keyboard, then `doctor`.
-The result is committed to [`ci/mac-report.md`](ci/mac-report.md).
+It runs on Apple Silicon and Intel; each result is committed to `ci/mac-report-<runner>.md`.
 
 Anything the installer would replace is moved aside to `<file>.backup-<timestamp>`.
 Re-running it is safe. `--link-only` links files without installing anything.
