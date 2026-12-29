@@ -64,6 +64,8 @@ keys() {
   h "Commands"
   print "  wt <name>     new worktree + branch       ports / killport <port>"
   print "  mkcd <dir>    make and enter a folder     keys  this list"
+  print "  look          theme and prompt            signin  connect tools (keys, logins)"
+  print "  doctor        what's set up, what isn't"
   (( $+functions[_agent_keys] )) && _agent_keys
   print ""
   unfunction h

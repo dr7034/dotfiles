@@ -1,5 +1,5 @@
 # Spaceship prompt. Docs: https://spaceship-prompt.sh/config/intro/
-# Colours are ANSI names, so they follow the terminal theme (Catppuccin Mocha in Ghostty).
+# Colours are ANSI names, so they follow the terminal theme you pick with `look`.
 
 SPACESHIP_PROMPT_ASYNC=true            # slow sections (git, versions) never block typing
 SPACESHIP_PROMPT_ADD_NEWLINE=true
@@ -29,3 +29,6 @@ SPACESHIP_EXIT_CODE_SYMBOL='✘ '
 SPACESHIP_CHAR_SYMBOL='❯ '
 SPACESHIP_CHAR_COLOR_SUCCESS=magenta
 SPACESHIP_CHAR_COLOR_FAILURE=red
+
+# Your layout from `look` (this Mac only), last so it wins.
+[[ -r "$HOME/.config/dotfiles/prompt.zsh" ]] && source "$HOME/.config/dotfiles/prompt.zsh"

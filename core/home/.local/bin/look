@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Make it yours: colour theme and prompt layout. Guided; run any time:  look
+# Writes only files on this Mac (in ~/.config/dotfiles/), never the repo:
+#   look.conf       your choices
+#   ghostty.local   Ghostty's theme (Ghostty's config includes it)
+#   prompt.zsh      Spaceship prompt layout (spaceship.zsh sources it)
+# Everything else (tmux, Herdr, fzf, bat, the prompt's colours) uses the terminal's
+# palette, so it follows the Ghostty theme automatically.
+#   look --apply    rewrite those files from look.conf without asking (used by install)
+set -uo pipefail
+source "$HOME/.local/lib/dotfiles/ui.sh"
+D="$HOME/.config/dotfiles"; CONF="$D/look.conf"; mkdir -p "$D"
+
+# name|dark Ghostty theme|light Ghostty theme|dark swatch (bg red green yellow blue magenta cyan)
+THEMES=(
+  "Catppuccin|Catppuccin Mocha|Catppuccin Latte|#1e1e2e #f38ba8 #a6e3a1 #f9e2af #89b4fa #f5c2e7 #94e2d5"
+  "Tokyo Night|TokyoNight|TokyoNight Day|#1a1b26 #f7768e #9ece6a #e0af68 #7aa2f7 #bb9af7 #7dcfff"
+  "Rose Pine|Rose Pine|Rose Pine Dawn|#191724 #eb6f92 #31748f #f6c177 #9ccfd8 #c4a7e7 #ebbcba"
+  "Gruvbox|Gruvbox Dark|Gruvbox Light|#282828 #cc241d #98971a #d79921 #458588 #b16286 #689d6a"
+  "Nord|Nord|Nord Light|#2e3440 #bf616a #a3be8c #ebcb8b #81a1c1 #b48ead #88c0d0"
+  "Kanagawa|Kanagawa Wave|Kanagawa Lotus|#1f1f28 #c34043 #76946a #c0a36e #7e9cd8 #957fb8 #6a9589"
+)
+THEME=1; MODE=dark; LAYOUT=full; SYMBOL='❯'; CLOCK=yes
+[[ -f "$CONF" ]] && source "$CONF"
+
+swatch() {   # truecolour blocks, only where the terminal supports them (Ghostty does)
+  [[ "${COLORTERM:-}" == truecolor || "${COLORTERM:-}" == 24bit ]] && [[ -n "$C_OFF" ]] || return 0
+  local h r g b out=""
+  for h in $1; do h="${h#\#}"; r=$((16#${h:0:2})); g=$((16#${h:2:2})); b=$((16#${h:4:2})); out="$out$(printf '\033[48;2;%d;%d;%dm   ' $r $g $b)"; done
+  printf '%s%s' "$out" "$C_OFF"
+}
+
+write_files() {
+  local t="${THEMES[$((THEME-1))]}" dark light
+  dark="$(echo "$t" | cut -d'|' -f2)"; light="$(echo "$t" | cut -d'|' -f3)"
+  printf 'THEME=%s\nMODE=%s\nLAYOUT=%s\nSYMBOL=%q\nCLOCK=%s\n' "$THEME" "$MODE" "$LAYOUT" "$SYMBOL" "$CLOCK" > "$CONF"
+  {
+    echo "# Written by \`look\`; change it by running look."
+    case "$MODE" in
+      auto)  echo "theme = light:$light,dark:$dark" ;;
+      light) echo "theme = $light" ;;
+      *)     echo "theme = $dark" ;;
+    esac
+  } > "$D/ghostty.local"
+  {
+    echo "# Written by \`look\`; change it by running look."
+    case "$LAYOUT" in
+      minimal) echo "SPACESHIP_PROMPT_ORDER=(dir git exit_code char)"; echo "SPACESHIP_PROMPT_SEPARATE_LINE=false" ;;
+      focused) echo "SPACESHIP_PROMPT_ORDER=(dir git exec_time jobs line_sep exit_code char)" ;;
+      *)       : ;;   # full: spaceship.zsh's own order
+    esac
+    [[ "$CLOCK" == yes ]] || echo "SPACESHIP_RPROMPT_ORDER=()"
+    printf "SPACESHIP_CHAR_SYMBOL=%q\n" "$SYMBOL "
+  } > "$D/prompt.zsh"
+}
+
+if [[ "${1:-}" == --apply || ! -t 0 ]]; then write_files; exit 0; fi
+
+ui_banner "make it yours"
+
+ui_section "Colour theme"
+ui_dim "Sets Ghostty; tmux, Herdr, fzf and the prompt follow it."
+i=0
+for t in "${THEMES[@]}"; do
+  i=$((i+1)); name="${t%%|*}"; cols="${t##*|}"
+  printf '  %s│%s     %s%s%s  %-12s %s%s\n' "$C_DIM" "$C_OFF" "$C_SKY" "$i" "$C_OFF" "$name" "$(swatch "$cols")" "$([[ $i == "$THEME" ]] && echo "  ${C_DIM}(current)${C_OFF}")"
+done
+ui_ask a "choose" "$THEME"; [[ "$a" =~ ^[1-6]$ ]] && THEME="$a"
+UI_DEFAULT="$MODE" ui_choose MODE "Light and dark" "auto|follow macOS (light by day, dark at night if macOS does)" "dark|always dark" "light|always light"
+ui_end
+
+ui_section "Prompt"
+d="${C_MAUVE}~/code/app${C_OFF}"; gb="${C_BLUE} main${C_OFF}${C_YELLOW} [!]${C_OFF}"; v="${C_GREEN}⬢ 24.1${C_OFF}"; tm="${C_DIM}14:02${C_OFF}"; ch="${C_MAUVE}❯${C_OFF}"
+ui_line "${C_SKY}full${C_OFF}     $d $gb $v ${C_YELLOW}took 4s${C_OFF}            $tm"
+ui_line "         $ch"
+ui_line "${C_SKY}focused${C_OFF}  $d $gb ${C_YELLOW}took 4s${C_OFF}                    $tm"
+ui_line "         $ch"
+ui_line "${C_SKY}minimal${C_OFF}  $d $gb $ch"
+UI_DEFAULT="$LAYOUT" ui_choose LAYOUT "Layout" "full|folder, git, languages, timings; two lines" "focused|folder, git, timings; two lines" "minimal|folder and git on one line"
+UI_DEFAULT="$SYMBOL" ui_choose SYMBOL "Prompt symbol" "❯|chevron" "→|arrow" "λ|lambda" "\$|classic"
+if ui_yes "Clock on the right?"; then CLOCK=yes; else CLOCK=no; fi
+ui_end
+
+write_files
+echo
+echo "  ${C_GREEN}${C_BOLD}Saved.${C_OFF} ${C_DIM}New terminals use it. In Ghostty, ⌘⇧, reloads the theme now.${C_OFF}"
+echo

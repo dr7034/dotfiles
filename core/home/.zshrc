@@ -39,9 +39,10 @@ done; unset _a
 (( $+commands[atuin] ))  && eval "$(atuin init zsh --disable-up-arrow)"   # takes ⌃R after fzf
 (( $+commands[mise] ))   && eval "$(mise activate zsh)"
 
+# Colours are ANSI names, so fzf follows the terminal theme you pick with `look`.
 export FZF_DEFAULT_OPTS="--height 40% --layout reverse --border rounded \
-  --color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8,fg:#cdd6f4,header:#f38ba8 \
-  --color=info:#cba6f7,pointer:#f5e0dc,marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8,border:#45475a"
+  --color=bg+:black,bg:-1,fg:-1,fg+:-1,hl:red,hl+:red,header:red,info:magenta \
+  --color=prompt:magenta,pointer:magenta,spinner:magenta,marker:blue,border:bright-black"
 export BAT_THEME="ansi"
 
 # ── Aliases ───────────────────────────────────────────────────────────

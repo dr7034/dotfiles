@@ -67,10 +67,11 @@ ui_secret() {
   echo
   eval "$1=\$_v"
 }
-# ui_choose VAR "Question" "key|label" ...: numbered choice; first is the default
+# ui_choose VAR "Question" "key|label" ...: a choice; the default is UI_DEFAULT if set,
+# else the first option
 ui_choose() {
   local _var="$1" _q="$2"; shift 2
-  local _o _k _default=""
+  local _o _k _default="${UI_DEFAULT:-}"
   ui_line "$_q"
   for _o in "$@"; do
     _k="${_o%%|*}"; [[ -z "$_default" ]] && _default="$_k"

@@ -2,7 +2,7 @@
 # Reload after editing: herdr server reload-config
 
 [theme]
-name = "catppuccin"
+name = "terminal"                      # follow Ghostty's palette, so `look` themes Herdr too
 
 [ui]
 status_indicators = "symbols"          # blocked / working / done / idle by shape, not just colour

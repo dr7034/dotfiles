@@ -31,8 +31,13 @@ keys go into the macOS Keychain, never a file: GitHub and Codex store theirs the
 and Claude, Cursor and Gemini keys are exported to new terminals from the Keychain
 (`~/.config/zsh/keys.zsh`). An Anthropic API key is billed to your API account, not your
 Claude subscription, so browser sign-in is the default. It ends by offering to open the
-one macOS permission page you need (Accessibility, for Ghostty and AeroSpace). Run
-`signin` again any time. The installer asks for your password once at the start and
+one macOS permission page you need (Accessibility, for Ghostty and AeroSpace). Then **`look`** lets you make it yours: a colour
+theme (Catppuccin, Tokyo Night, Rose Pine, Gruvbox, Nord, Kanagawa, shown as colour
+swatches), always dark, always light or following macOS, and a prompt layout (full,
+focused, minimal), symbol and clock. The theme is set once, in Ghostty; tmux, Herdr, fzf,
+bat, the prompt and Claude Code's status line use the terminal's colours, so they all
+follow it. Choices are saved on the Mac (`~/.config/dotfiles/`), not in the repo. Run
+`signin` or `look` again any time. The installer asks for your password once at the start and
 needs nothing else, then ends with `doctor`: a report of what's set up and what isn't
 (run it any time; `doctor --strict` exits 1 if anything is missing).
 

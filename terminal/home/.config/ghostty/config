@@ -19,3 +19,6 @@ quick-terminal-size = 55%
 quick-terminal-screen = mouse
 quick-terminal-animation-duration = 0.15
 quick-terminal-space-behavior = move
+
+# Your theme from `look` (this Mac only; loaded last, so it wins). ? = fine if missing.
+config-file = ?~/.config/dotfiles/ghostty.local
