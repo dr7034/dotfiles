@@ -94,6 +94,39 @@ sync_gemini() {
   echo "  gemini: $(wc -l < "$list" | tr -d ' ') roles in ~/.gemini/agents/"
 }
 
+# Claude Code settings: merged into a real ~/.claude/settings.json, never linked, because
+# other tools (Herdr's integration, Claude Code itself) write machine-specific paths there.
+# Ours win for the keys we set; scope-guard hooks are replaced; everything else is kept.
+merge_claude_settings() {
+  local ours; ours="$(cd "$(dirname "$(readlink "$SRC/AGENTS.md")")/../../.." && pwd)/claude-settings.json"
+  [[ -f "$ours" ]] || { echo "  ! no $ours"; return; }
+  local dst="$HOME/.claude/settings.json"
+  if [[ -L "$dst" ]]; then   # from an older install: turn the link into a real file
+    if [[ -e "$dst" ]]; then cp "$dst" "$dst.tmp" && rm "$dst" && mv "$dst.tmp" "$dst"; else rm "$dst"; fi
+  fi
+  /usr/bin/env python3 - "$ours" "$dst" <<'PY' && echo "  merged dotfiles settings into ~/.claude/settings.json"
+import json, os, sys
+ours = json.load(open(sys.argv[1])); dst = sys.argv[2]
+cur = json.load(open(dst)) if os.path.exists(dst) and os.path.getsize(dst) else {}
+mine = lambda entry: any("scope-guard" in h.get("command", "") for h in entry.get("hooks", []))
+for k, v in ours.items():
+    if k == "hooks":
+        hooks = cur.setdefault("hooks", {})
+        for event in set(hooks) | set(v):
+            kept = [e for e in hooks.get(event, []) if not mine(e)]
+            hooks[event] = kept + v.get(event, [])
+            if not hooks[event]: del hooks[event]
+    elif k == "permissions":
+        perms = cur.setdefault("permissions", {})
+        for pk, pv in v.items():
+            if isinstance(pv, list): perms[pk] = list(dict.fromkeys(perms.get(pk, []) + pv))
+            else: perms[pk] = pv
+    else:
+        cur[k] = v
+tmp = dst + ".tmp"; json.dump(cur, open(tmp, "w"), indent=2); open(tmp, "a").write("\n"); os.replace(tmp, dst)
+PY
+}
+
 sync_all() {
   [[ -f "$SRC/AGENTS.md" ]] || { echo "no ~/.config/agents/AGENTS.md: run ./install agents" >&2; exit 1; }
   echo "→ connecting roles and instructions to your agent tools"
@@ -101,6 +134,7 @@ sync_all() {
     put_link "$SRC/AGENTS.md" "$HOME/.claude/CLAUDE.md"
     put_link "$SRC/roles" "$HOME/.claude/agents"
     put_link "$SRC/prompts" "$HOME/.claude/commands"
+    merge_claude_settings
   fi
   if has codex "$HOME/.codex"; then put_link "$SRC/AGENTS.md" "$HOME/.codex/AGENTS.md"; sync_codex; fi
   if has gemini "$HOME/.gemini"; then put_link "$SRC/AGENTS.md" "$HOME/.gemini/GEMINI.md"; sync_gemini; fi

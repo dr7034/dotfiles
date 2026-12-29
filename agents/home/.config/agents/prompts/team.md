@@ -14,6 +14,10 @@ from the JSON each command returns. I'm explicitly asking for worktrees and new 
 - For `claude`, add `-- --agent <role>`: Claude Code then enforces that role's tool limits.
 - For any other kind, make your first prompt to it the full text of
   `~/.config/agents/roles/<role>.md`, then the task.
+- Right after starting one, read its pane (`herdr agent read <name>`). If it's showing a
+  question instead of a prompt (a "Trust this folder/repository?" or first-run screen, or
+  a sign-in), don't answer it: those are my decisions. Tell me which agent and what it
+  asks, and wait. Claude Code asks about trust once per repository; its worktrees share it.
 
 **Roles** are in `~/.config/agents/roles/`: run `role list` to see them all, including
 any I've created. Each one's `description` says when to use it, and `writes` says whether

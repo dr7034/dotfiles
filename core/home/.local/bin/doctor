@@ -105,6 +105,11 @@ for pair in ".claude/CLAUDE.md:AGENTS.md" ".claude/agents:roles" ".claude/comman
   [[ -d "$HOME/$(dirname "$l")" ]] || continue   # that tool isn't on this Mac
   [[ "$(readlink "$HOME/$l")" == "$t" ]] && ok "~/$l → shared ${pair#*:}" || bad "~/$l not linked to the shared ${pair#*:} (run role sync)"
 done
+if [[ -d "$HOME/.claude" ]]; then
+  if [[ -L "$HOME/.claude/settings.json" ]]; then bad "~/.claude/settings.json is a link: run role sync (it becomes a real file so tools can't write into the repo)"
+  elif grep -q scope-guard "$HOME/.claude/settings.json" 2>/dev/null; then ok "Claude Code settings include the scope guardrails"
+  else bad "Claude Code settings lack the scope guardrails (run role sync)"; fi
+fi
 [[ -d "$HOME/.codex/agents/dotfiles" ]] && ok "Codex roles: $(ls "$HOME/.codex/agents/dotfiles" | wc -l | tr -d ' ')"
 if have role; then r="$(role check 2>&1 | grep -c '✘')"; [[ "$r" == 0 ]] && ok "all roles meet the spec ($(role list | tail -n +2 | wc -l | tr -d ' '))" || bad "$r roles fail role check"; fi
 

@@ -210,15 +210,39 @@ Not in this repo: `~/.zshrc.local` (machine-specific shell settings, `AGENT`,
 `TODAY_CMD`) and `~/.gitconfig.local` (your git identity). Keys and tokens belong in the
 Keychain or your tools' own sign-in, never here.
 
-## Not yet tested on a Mac
+## What's been tested, and how
 
-Tested here, not on a Mac: the installer, `bootstrap`, `signin`, `role`, `scope`, `today`
-and both hooks, all under bash 3.2.57 (the version macOS ships, so they run before
-Homebrew's bash exists), with stand-ins for macOS and Homebrew; zsh with all plugins and
-the prompt; tmux; git. `signin`'s Cursor check looks for "Not logged in" in
-`cursor-agent status`, taken from a report of its output, not seen directly. Written from each tool's own docs and source but not yet run on a Mac:
-Ghostty, AeroSpace, the macOS settings, Homebrew installs, and Herdr with real agents.
-The Codex and Gemini role files are generated to each tool's format as defined in its
-source code, and checked against it here, but neither tool has loaded them yet.
-Whether AeroSpace tiles Ghostty's drop-down window is untested; if it does, float it in
-AeroSpace's service mode (⌃⌥⇧; then F).
+**Run for real (on Linux, with the real tools):**
+- Claude Code, started from a fresh install, loads all 20 roles and all 7 prompts.
+- A real agent in a task worktree writes its in-scope file and is blocked on the
+  out-of-scope one. Told to get round it with a shell command, the write happens, the
+  after-command check catches it, and the agent undoes it; the commit holds only the
+  in-scope file.
+- The planner role, asked to write a file, can't: it has no editing tools.
+- mise installs Node LTS; the Herdr skill installs through npx into `~/.agents/skills`
+  (read by 49 agent tools); Herdr's Claude integration installs.
+- Herdr 0.9.5 runs with this config and reports no problems; a broken config and an
+  unknown theme are both reported, so the check works. Through Herdr, a real Claude
+  agent starts in the planner or builder role in its own pane and answers prompts.
+- Gemini CLI's own loader accepts all 20 generated roles, and rejects a broken one.
+- Claude Code settings: Herdr's integration and the scope hooks sit side by side, and
+  re-syncing changes nothing and never writes into this repo.
+
+**Found by those runs and fixed:** Herdr's integration was writing this machine's paths
+into the repo's `settings.json` (it's now merged into a real file per machine); a helper
+started in a repo nobody has trusted waits on Claude Code's trust question, so `/team`
+now stops and asks you rather than hanging.
+
+**Tested with stand-ins, under bash 3.2.57 (the version macOS ships):** `bootstrap`,
+the installer's Homebrew and category steps, `signin`, `doctor`.
+
+**Not verified:**
+- Anything that needs a Mac: Homebrew installs, Ghostty, AeroSpace, Zed, Raycast,
+  OrbStack, the macOS settings, `signin` against real accounts. The fresh-Mac test is
+  ready (Actions → mac → Run workflow) but GitHub hasn't assigned this account a Mac.
+- Codex loading its generated roles: it only reads them when starting a sub-agent, which
+  needs a signed-in account and OpenAI's servers (blocked where this was tested).
+- Cursor: `signin` looks for "Not logged in" in `cursor-agent status`, from a report of
+  its output, not seen directly.
+- Whether AeroSpace tiles Ghostty's drop-down window; if it does, float it in
+  AeroSpace's service mode (⌃⌥⇧; then F).
