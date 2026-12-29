@@ -10,6 +10,28 @@ on:
 permissions:
   contents: write
 jobs:
+  checks:
+    # Fast, on Linux: syntax of every script, the roles against the spec, configs parse.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts parse
+        run: |
+          for f in install bootstrap */setup.sh */link.sh */home/.local/bin/* agents/home/.claude/hooks/* agents/home/.claude/statusline.sh; do
+            head -1 "$f" | grep -q bash && { bash -n "$f" && echo "ok $f"; }
+          done
+          zsh -n core/home/.zshrc core/home/.config/zsh/*.zsh agents/home/.config/zsh/*.zsh 2>/dev/null || { sudo apt-get install -y -qq zsh >/dev/null && zsh -n core/home/.zshrc core/home/.config/zsh/*.zsh agents/home/.config/zsh/*.zsh; }
+      - name: Configs parse
+        run: |
+          python3 - <<'PY'
+          import tomllib, json, glob
+          for f in glob.glob("**/*.toml", recursive=True, include_hidden=True): tomllib.load(open(f,"rb")); print("ok", f)
+          for f in glob.glob("**/*.json", recursive=True, include_hidden=True): json.load(open(f)); print("ok", f)
+          PY
+      - name: Roles meet the spec
+        run: HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME" && DOTFILES_ANY_OS=1 HOME="$HOME" ./install --link-only agents >/dev/null && HOME="$HOME" "$HOME/.local/bin/role" check
+
   fresh-mac:
     # Apple Silicon and Intel, independently: arm64 runners are often queued for capacity.
     strategy:
