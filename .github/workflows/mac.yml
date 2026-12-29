@@ -20,7 +20,9 @@ jobs:
         run: |
           for f in install bootstrap */setup.sh */link.sh */home/.local/bin/* agents/home/.claude/hooks/* agents/home/.claude/statusline.sh; do
             head -1 "$f" | grep -q bash && { bash -n "$f" && echo "ok $f"; }
+            [[ -x "$f" ]] || { echo "::error file=$f::not executable (git update-index --chmod=+x $f)"; bad=1; }
           done
+          [[ -z "${bad:-}" ]]
           zsh -n core/home/.zshrc core/home/.config/zsh/*.zsh agents/home/.config/zsh/*.zsh 2>/dev/null || { sudo apt-get install -y -qq zsh >/dev/null && zsh -n core/home/.zshrc core/home/.config/zsh/*.zsh agents/home/.config/zsh/*.zsh; }
       - name: Configs parse
         run: |
@@ -31,6 +33,15 @@ jobs:
           PY
       - name: Roles meet the spec
         run: HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME" && DOTFILES_ANY_OS=1 HOME="$HOME" ./install --link-only agents >/dev/null && HOME="$HOME" "$HOME/.local/bin/role" check
+      - name: Zed settings merge, look and doctor run to the end
+        run: |
+          H="$RUNNER_TEMP/h2"; mkdir -p "$H/.config/zed"
+          printf '// mine\n{ "buffer_font_size": 18, }\n' > "$H/.config/zed/settings.json"
+          DOTFILES_ANY_OS=1 HOME="$H" ./install --link-only core >/dev/null
+          mkdir -p "$H/.config/dotfiles"; printf 'THEME=5\nMODE=auto\n' > "$H/.config/dotfiles/look.conf"
+          HOME="$H" "$H/.local/bin/look" --apply </dev/null
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['buffer_font_size']==18 and d['theme']['dark']=='Nord Dark' and d['auto_install_extensions']['nord'], d" "$H/.config/zed/settings.json"
+          HOME="$H" timeout 120 "$H/.local/bin/doctor" > doctor.md; grep -q '^## Agents' doctor.md
 
   fresh-mac:
     # Only when started by hand (Actions tab → mac → Run workflow): this account isn't

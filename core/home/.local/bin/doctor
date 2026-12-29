@@ -20,7 +20,7 @@ else
   ok()   { echo "- ✅ $*"; }
   bad()  { echo "- ❌ $*"; FAIL=$((FAIL+1)); }
   note() { echo "- ➖ $*"; }   # not a failure: needs you, or not checkable unattended
-  hdr()  { hdr "$1"; }
+  hdr()  { echo; echo "## $1"; }
 fi
 have() { command -v "$1" >/dev/null; }
 ver()  { "$@" 2>/dev/null | head -1; }
@@ -91,6 +91,17 @@ fi
 
 hdr "Editor and git"
 have zed && ok "Zed (EDITOR is ${EDITOR:-unset in this shell; zsh sets it})" || bad "zed command missing"
+zs="$HOME/.config/zed/settings.json"
+if [[ -L "$zs" ]]; then bad "Zed settings is a link (Zed rewrites it); re-run: ~/.dotfiles/core/link.sh"
+elif zt="$(python3 - "$zs" 2>/dev/null <<'PY'
+import sys, importlib.util, os
+spec = importlib.util.spec_from_file_location("z", os.path.expanduser("~/.local/lib/dotfiles/zed-settings.py"))
+z = importlib.util.module_from_spec(spec); spec.loader.exec_module(z); z.PATH = sys.argv[1]
+t = z.load().get("theme", {})
+print(f"{t.get('dark')} / {t.get('light')}, {t.get('mode')}" if t else "")
+PY
+)" && [[ -n "$zt" ]]; then ok "Zed settings (theme $zt)"
+else bad "Zed settings missing or unreadable; run: look"; fi
 name="$(git config user.name)"; email="$(git config user.email)"
 [[ -n "$name" && -n "$email" ]] && ok "git identity set" || note "git name/email not set: add them to ~/.gitconfig.local"
 [[ "$(git config pull.rebase)" == true ]] && ok "git pulls with rebase" || bad "git pull.rebase not set"

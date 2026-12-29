@@ -4,6 +4,7 @@
 #   look.conf       your choices
 #   ghostty.local   Ghostty's theme (Ghostty's config includes it)
 #   prompt.zsh      Spaceship prompt layout (spaceship.zsh sources it)
+# and the theme in Zed's own settings (~/.config/zed/settings.json, merged, not replaced).
 # Everything else (tmux, Herdr, fzf, bat, the prompt's colours) uses the terminal's
 # palette, so it follows the Ghostty theme automatically.
 #   look --apply    rewrite those files from look.conf without asking (used by install)
@@ -11,14 +12,16 @@ set -uo pipefail
 source "$HOME/.local/lib/dotfiles/ui.sh"
 D="$HOME/.config/dotfiles"; CONF="$D/look.conf"; mkdir -p "$D"
 
-# name|dark Ghostty theme|light Ghostty theme|dark swatch (bg red green yellow blue magenta cyan)
+# name|Ghostty dark|Ghostty light|Zed dark|Zed light|Zed extension (none = built in)|swatch
+# (bg red green yellow blue magenta cyan). Names are exact: Ghostty's from its theme files,
+# Zed's from each extension's themes/*.json.
 THEMES=(
-  "Catppuccin|Catppuccin Mocha|Catppuccin Latte|#1e1e2e #f38ba8 #a6e3a1 #f9e2af #89b4fa #f5c2e7 #94e2d5"
-  "Tokyo Night|TokyoNight|TokyoNight Day|#1a1b26 #f7768e #9ece6a #e0af68 #7aa2f7 #bb9af7 #7dcfff"
-  "Rose Pine|Rose Pine|Rose Pine Dawn|#191724 #eb6f92 #31748f #f6c177 #9ccfd8 #c4a7e7 #ebbcba"
-  "Gruvbox|Gruvbox Dark|Gruvbox Light|#282828 #cc241d #98971a #d79921 #458588 #b16286 #689d6a"
-  "Nord|Nord|Nord Light|#2e3440 #bf616a #a3be8c #ebcb8b #81a1c1 #b48ead #88c0d0"
-  "Kanagawa|Kanagawa Wave|Kanagawa Lotus|#1f1f28 #c34043 #76946a #c0a36e #7e9cd8 #957fb8 #6a9589"
+  "Catppuccin|Catppuccin Mocha|Catppuccin Latte|Catppuccin Mocha|Catppuccin Latte|catppuccin|#1e1e2e #f38ba8 #a6e3a1 #f9e2af #89b4fa #f5c2e7 #94e2d5"
+  "Tokyo Night|TokyoNight|TokyoNight Day|Tokyo Night|Tokyo Night Light|tokyo-night|#1a1b26 #f7768e #9ece6a #e0af68 #7aa2f7 #bb9af7 #7dcfff"
+  "Rose Pine|Rose Pine|Rose Pine Dawn|Rosé Pine|Rosé Pine Dawn|rose-pine-theme|#191724 #eb6f92 #31748f #f6c177 #9ccfd8 #c4a7e7 #ebbcba"
+  "Gruvbox|Gruvbox Dark|Gruvbox Light|Gruvbox Dark|Gruvbox Light||#282828 #cc241d #98971a #d79921 #458588 #b16286 #689d6a"
+  "Nord|Nord|Nord Light|Nord Dark|Nord Light|nord|#2e3440 #bf616a #a3be8c #ebcb8b #81a1c1 #b48ead #88c0d0"
+  "Kanagawa|Kanagawa Wave|Kanagawa Lotus|Kanagawa Wave|Kanagawa Lotus|kanagawa-themes|#1f1f28 #c34043 #76946a #c0a36e #7e9cd8 #957fb8 #6a9589"
 )
 THEME=1; MODE=dark; LAYOUT=full; SYMBOL='❯'; CLOCK=yes
 [[ -f "$CONF" ]] && source "$CONF"
@@ -52,6 +55,10 @@ write_files() {
     [[ "$CLOCK" == yes ]] || echo "SPACESHIP_RPROMPT_ORDER=()"
     printf "SPACESHIP_CHAR_SYMBOL=%q\n" "$SYMBOL "
   } > "$D/prompt.zsh"
+  local zmode="$MODE"; [[ "$zmode" == auto ]] && zmode=system
+  python3 "$HOME/.local/lib/dotfiles/zed-settings.py" theme "$zmode" \
+    "$(echo "$t" | cut -d'|' -f5)" "$(echo "$t" | cut -d'|' -f4)" "$(echo "$t" | cut -d'|' -f6)" \
+    || echo "! Zed theme not set (see above)"
 }
 
 if [[ "${1:-}" == --apply || ! -t 0 ]]; then write_files; exit 0; fi
@@ -59,7 +66,7 @@ if [[ "${1:-}" == --apply || ! -t 0 ]]; then write_files; exit 0; fi
 ui_banner "make it yours"
 
 ui_section "Colour theme"
-ui_dim "Sets Ghostty; tmux, Herdr, fzf and the prompt follow it."
+ui_dim "Sets Ghostty and Zed; tmux, Herdr, fzf and the prompt follow Ghostty."
 i=0
 for t in "${THEMES[@]}"; do
   i=$((i+1)); name="${t%%|*}"; cols="${t##*|}"
@@ -83,5 +90,5 @@ ui_end
 
 write_files
 echo
-echo "  ${C_GREEN}${C_BOLD}Saved.${C_OFF} ${C_DIM}New terminals use it. In Ghostty, ⌘⇧, reloads the theme now.${C_OFF}"
+echo "  ${C_GREEN}${C_BOLD}Saved.${C_OFF} ${C_DIM}New terminals use it. In Ghostty, ⌘⇧, reloads now. Zed switches now if it has the theme; a new one installs next time Zed opens.${C_OFF}"
 echo

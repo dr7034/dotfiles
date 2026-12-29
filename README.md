@@ -34,9 +34,15 @@ Claude subscription, so browser sign-in is the default. It ends by offering to o
 one macOS permission page you need (Accessibility, for Ghostty and AeroSpace). Then **`look`** lets you make it yours: a colour
 theme (Catppuccin, Tokyo Night, Rose Pine, Gruvbox, Nord, Kanagawa, shown as colour
 swatches), always dark, always light or following macOS, and a prompt layout (full,
-focused, minimal), symbol and clock. The theme is set once, in Ghostty; tmux, Herdr, fzf,
+focused, minimal), symbol and clock. The theme is set in Ghostty and Zed; tmux, Herdr, fzf,
 bat, the prompt and Claude Code's status line use the terminal's colours, so they all
-follow it. Choices are saved on the Mac (`~/.config/dotfiles/`), not in the repo. Run
+follow Ghostty. Zed applies a theme it has straight away; one from an extension (all but
+Gruvbox) installs the next time Zed opens.
+
+**Zed settings** are merged, not linked, because Zed rewrites its own file: the dotfiles
+add the font (JetBrains Mono Nerd Font, as in Ghostty) and theme only where you haven't
+set them, and never undo your changes. If your file has comments, a copy is kept as
+`settings.json.before-dotfiles`, since rewriting drops them. Choices are saved on the Mac (`~/.config/dotfiles/`), not in the repo. Run
 `signin` or `look` again any time. The installer asks for your password once at the start and
 needs nothing else, then ends with `doctor`: a report of what's set up and what isn't
 (run it any time; `doctor --strict` exits 1 if anything is missing).

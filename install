@@ -98,7 +98,7 @@ for c in "${CHOSEN[@]}"; do
     ui_ok "created ~/.gitconfig.local for your name and email"
   fi
   (( LINKED == 1 )) && ui_ok "linked 1 file"; (( LINKED > 1 )) && ui_ok "linked $LINKED files"
-  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh" | ui_indent || ui_warn "linking agent tools failed (see above)"; fi
+  if [[ -x "$REPO/$c/link.sh" ]]; then "$REPO/$c/link.sh" | ui_indent || ui_warn "$c: linking failed (see above)"; fi
   [[ -n "$LINK_ONLY" ]] && { ui_step_done; continue; }
 
   if [[ -f "$REPO/$c/Brewfile" ]]; then
